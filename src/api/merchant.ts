@@ -10,8 +10,8 @@ export type MerchantHotel = {
   geohash: string;
   star: number;
   min_price: string;
-  audit_status: 0 | 1 | 2; 
-  status: 0 | 1;          
+  audit_status: 0 | 1 | 2;
+  status: 0 | 1;
   created_at: string;
   updated_at: string;
   merchant_id: number;
@@ -23,6 +23,20 @@ export type MerchantHotel = {
     desc: string | null;
     created_at: string;
     updated_at: string;
+  } | null;
+  images?: {
+    bannerUrls: string[];
+    roomTypeImages: string[];
+  } | null;
+};
+
+/** 详情接口返回的完整结构（images 字段比列表更丰富） */
+export type MerchantHotelDetail = Omit<MerchantHotel, "images"> & {
+  images?: {
+    bannerUrls: string[];
+    detailsUrls: string[];
+    /** key 为房型 ID，value 为图片 URL 数组 */
+    roomTypeImages: Record<string, string[]>;
   } | null;
 };
 
@@ -98,4 +112,37 @@ export async function createMerchantHotel(payload: CreateHotelReq) {
 export async function deleteMerchantHotel(hotelId: string) {
   const resp = await http.delete(`/merchant/hotels/${hotelId}`);
   return resp.data as { ok: boolean; message?: string; error?: string };
+}
+export async function uploadHotelBanner(params: {
+  hotelId: string;
+  file: File;
+  sortOrder?: number;
+}) {
+  const fd = new FormData();
+  fd.append("banner", params.file);
+  if (typeof params.sortOrder === "number") fd.append("sortOrder", String(params.sortOrder));
+
+  const { data } = await http.post(`/merchant/hotels/${params.hotelId}/banner`, fd, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data as { ok: boolean; data?: any; error?: string };
+}
+
+export async function fetchMerchantHotelDetail(hotelId: string) {
+  const { data } = await http.get(`/merchant/hotels/${hotelId}`);
+  return data as { ok: boolean; data: MerchantHotelDetail };
+}
+
+export type UpdateHotelReq = Partial<CreateHotelReq>;
+
+export type UpdateHotelResp = {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  data?: MerchantHotelDetail;
+};
+
+export async function updateMerchantHotel(hotelId: string, payload: UpdateHotelReq) {
+  const resp = await http.put<UpdateHotelResp>(`/merchant/hotels/${hotelId}`, payload);
+  return resp.data;
 }

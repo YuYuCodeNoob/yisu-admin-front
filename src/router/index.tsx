@@ -1,17 +1,18 @@
-import React from "react";
 import { createBrowserRouter } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import MerchantHome from "../pages/MerchantHome";
 import AuditorHome from "../pages/AuditorHome";
 import MerchantHotelCreate from "../pages/MerchantHotelCreate";
+import MerchantHotelDetails from "../pages/MerchantHotelDetails";
+import MerchantHotelEdit from "../pages/MerchantHotelEdit";
 import { RequireAuth } from "../auth/RequireAuth";
 
 export const router = createBrowserRouter([
   { path: "/", element: <LoginPage /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
-  
+
   {
     path: "/merchant",
     element: (
@@ -25,6 +26,22 @@ export const router = createBrowserRouter([
     element: (
       <RequireAuth requiredRole="merchant">
         <MerchantHotelCreate />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/merchant/hotels/:hotelId",
+    element: (
+      <RequireAuth requiredRole="merchant">
+        <MerchantHotelDetails />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/merchant/hotels/:hotelId/edit",
+    element: (
+      <RequireAuth requiredRole="merchant">
+        <MerchantHotelEdit />
       </RequireAuth>
     ),
   },

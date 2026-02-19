@@ -135,7 +135,7 @@ export default function MerchantHome() {
         width: 320,
         render: (_, r) => (
           <Space>
-            <Button size="small" onClick={() => msg.info(`TODO: 进入详情/编辑：${r.id}`)}>
+            <Button size="small" onClick={() => nav(`/merchant/hotels/${r.id}`)}>
               详情/编辑
             </Button>
 
