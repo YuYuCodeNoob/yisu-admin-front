@@ -7,7 +7,7 @@ import { PlusOutlined, ReloadOutlined, LogoutOutlined } from "@ant-design/icons"
 import { clearAuth, getDisplayName } from "../auth/token";
 import { fetchMerchantHotels, type MerchantHotel } from "../api/merchant";
 import RejectReasonPopover from "../components/RejectReasonPopover";
-
+import MerchantHotelCreate from "./MerchantHotelCreate";
 const { Title, Text } = Typography;
 
 // 上线状态：0=下线 1=上线
@@ -172,7 +172,7 @@ export default function MerchantHome() {
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              onClick={() => msg.info("TODO: 跳转到新增酒店表单页")}
+              onClick={() => nav("/merchant/hotels/new")}
             >
               新增酒店
             </Button>

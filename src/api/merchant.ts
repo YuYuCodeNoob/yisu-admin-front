@@ -61,3 +61,41 @@ export async function fetchHotelReviewHistory(hotelId: string) {
   );
   return resp.data; // ✅ 关键：必须 return
 }
+
+export type CreateHotelReq = {
+  name: string;
+  address: string;
+  latitude?: number;
+  longitude?: number;
+  star?: number;
+  minPrice?: number;
+  adcode?: string;
+  phone?: string;
+  nameEn?: string;
+  desc?: string;
+  openDate?: string; // YYYY-MM-DD
+};
+
+export type CreateHotelResp = {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  data?: {
+    id: string;
+    name: string;
+    address: string;
+    audit_status: number;
+    status: number;
+    merchant_id: number;
+  };
+};
+
+export async function createMerchantHotel(payload: CreateHotelReq) {
+  const resp = await http.post<CreateHotelResp>("/merchant/hotels", payload);
+  return resp.data;
+}
+
+export async function deleteMerchantHotel(hotelId: string) {
+  const resp = await http.delete(`/merchant/hotels/${hotelId}`);
+  return resp.data as { ok: boolean; message?: string; error?: string };
+}
