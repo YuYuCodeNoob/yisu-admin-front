@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Card, Space, Table, Tag, Typography, message, Popconfirm } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { PlusOutlined, ReloadOutlined, LogoutOutlined } from "@ant-design/icons";
+import { PlusOutlined, ReloadOutlined, LogoutOutlined, DeleteOutlined } from "@ant-design/icons";
 
 import { clearAuth, getDisplayName } from "../auth/token";
-import { fetchMerchantHotels, type MerchantHotel } from "../api/merchant";
+import { fetchMerchantHotels, deleteMerchantHotel, type MerchantHotel } from "../api/merchant";
 import RejectReasonPopover from "../components/RejectReasonPopover";
-import MerchantHotelCreate from "./MerchantHotelCreate";
+
 const { Title, Text } = Typography;
 
 // 上线状态：0=下线 1=上线
@@ -27,8 +27,8 @@ export default function MerchantHome() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // ✅ 拒绝原因缓存
   const [reviewCache, setReviewCache] = useState<Record<string, any>>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function load(p = page, ps = pageSize) {
     setLoading(true);
@@ -53,6 +53,30 @@ export default function MerchantHome() {
     load(1, pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function handleDelete(hotelId: string) {
+    setDeletingId(hotelId);
+    try {
+      const resp = await deleteMerchantHotel(hotelId);
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "删除失败");
+        return;
+      }
+      msg.success(resp?.message ?? "删除成功");
+
+      // ✅ 两种方式任选其一：
+      // A) 重新拉取（最稳）
+      await load(page, pageSize);
+
+      // B) 本地移除（更快，但 total/page 你要自己处理）
+      // setItems((prev) => prev.filter((x) => x.id !== hotelId));
+      // setTotal((t) => Math.max(0, t - 1));
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "请求失败");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const columns: ColumnsType<MerchantHotel> = useMemo(
     () => [
@@ -90,15 +114,9 @@ export default function MerchantHome() {
         key: "audit_status",
         width: 160,
         render: (v, r) => {
-          // 0=待审核 1=通过 2=拒绝
           if (v === 2) {
             return (
-              <RejectReasonPopover
-                hotelId={r.id}
-                cache={reviewCache}
-                setCache={setReviewCache}
-              >
-                {/* ✅ 关键：包一层 span，确保 hover 事件稳定 */}
+              <RejectReasonPopover hotelId={r.id} cache={reviewCache} setCache={setReviewCache}>
                 <span>
                   <Tag color="red" style={{ cursor: "pointer" }}>
                     已拒绝（查看原因）
@@ -114,20 +132,33 @@ export default function MerchantHome() {
       {
         title: "操作",
         key: "action",
-        width: 260,
-        render: (_, r) => {
-          const isOnline = r.status === 1; // 上线就不显示“提交审核”
-          return (
-            <Space>
+        width: 320,
+        render: (_, r) => (
+          <Space>
+            <Button size="small" onClick={() => msg.info(`TODO: 进入详情/编辑：${r.id}`)}>
+              详情/编辑
+            </Button>
+
+            {/* ✅ 删除按钮 + 二次确认 */}
+            <Popconfirm
+              title="真的要删除酒店吗？"
+              description="删除后不可恢复，请谨慎操作。"
+              okText="删除"
+              okButtonProps={{ danger: true, loading: deletingId === r.id }}
+              cancelText="取消"
+              onConfirm={() => handleDelete(r.id)}
+            >
               <Button
                 size="small"
-                onClick={() => msg.info(`TODO: 进入详情/编辑：${r.id}`)}
+                danger
+                icon={<DeleteOutlined />}
+                loading={deletingId === r.id}
               >
-                详情/编辑
+                删除
               </Button>
-            </Space>
-          );
-        },
+            </Popconfirm>
+          </Space>
+        ),
       },
       {
         title: "上线状态",
@@ -138,8 +169,7 @@ export default function MerchantHome() {
         render: (s) => onlineTag(s),
       },
     ],
-    // ✅ 关键：把用到的变量都加进依赖，避免闭包老数据
-    [msg, reviewCache]
+    [msg, reviewCache, deletingId, page, pageSize]
   );
 
   function logout() {
@@ -151,17 +181,12 @@ export default function MerchantHome() {
     <>
       {ctx}
       <div style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
-        <Space
-          align="start"
-          style={{ width: "100%", justifyContent: "space-between" }}
-        >
+        <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
           <div>
             <Title level={3} style={{ margin: 0 }}>
               商户后台 · 酒店管理
             </Title>
-            <Text type="secondary">
-              欢迎，{name ?? "商户"}。这里展示你名下的酒店列表（分页）。
-            </Text>
+            <Text type="secondary">欢迎，{name ?? "商户"}。这里展示你名下的酒店列表（分页）。</Text>
           </div>
 
           <Space>
@@ -169,11 +194,7 @@ export default function MerchantHome() {
               刷新
             </Button>
 
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => nav("/merchant/hotels/new")}
-            >
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => nav("/merchant/hotels/new")}>
               新增酒店
             </Button>
 
@@ -185,19 +206,13 @@ export default function MerchantHome() {
 
         <div style={{ height: 16 }} />
 
-        <Card
-          style={{
-            borderRadius: 16,
-            boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
-          }}
-          bodyStyle={{ padding: 12 }}
-        >
+        <Card style={{ borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }} bodyStyle={{ padding: 12 }}>
           <Table
             rowKey="id"
             loading={loading}
             columns={columns}
             dataSource={items}
-            scroll={{ x: 900 }} // fixed right 需要
+            scroll={{ x: 900 }}
             pagination={{
               current: page,
               pageSize,
