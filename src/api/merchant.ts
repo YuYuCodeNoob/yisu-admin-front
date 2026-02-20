@@ -118,16 +118,23 @@ export async function uploadHotelBanner(params: {
   file: File;
   sortOrder?: number;
 }) {
+    return uploadHotelImage({ ...params, image_type: 0 });
+}
+export async function uploadHotelImage(params: {
+  hotelId: string;
+  file: File;
+  sortOrder?: number;
+  image_type?:number;
+}){
   const fd = new FormData();
   fd.append("banner", params.file);
   if (typeof params.sortOrder === "number") fd.append("sortOrder", String(params.sortOrder));
-
-  const { data } = await http.post(`/merchant/hotels/${params.hotelId}/banner`, fd, {
+  if (typeof params.image_type === "number") fd.append("image_type", String(params.image_type));
+  const { data } = await http.post(`/merchant/hotels/${params.hotelId}/image`, fd, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data as { ok: boolean; data?: any; error?: string };
 }
-
 export async function fetchMerchantHotelDetail(hotelId: string) {
   const { data } = await http.get(`/merchant/hotels/${hotelId}`);
   return data as { ok: boolean; data: MerchantHotelDetail };
