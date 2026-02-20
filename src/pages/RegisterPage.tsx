@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   Button,
@@ -8,7 +7,6 @@ import {
   Typography,
   message,
   Select,
-  Space,
 } from "antd";
 import { UserOutlined, LockOutlined, SafetyOutlined } from "@ant-design/icons";
 import { register } from "../api/auth";
@@ -51,29 +49,40 @@ export default function RegisterPage() {
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background:
-            "radial-gradient(1200px 600px at 20% 20%, rgba(22,119,255,0.18), transparent 60%)," +
-            "radial-gradient(900px 500px at 80% 30%, rgba(250,173,20,0.14), transparent 60%)," +
-            "linear-gradient(180deg, #f7f9ff 0%, #ffffff 60%)",
+          background: "linear-gradient(135deg, #fff7e6 0%, #fff 50%, #e6f7ff 100%)",
           padding: 24,
         }}
       >
         <Card
           style={{
             width: 460,
-            borderRadius: 16,
-            boxShadow: "0 18px 50px rgba(0,0,0,0.08)",
+            borderRadius: 20,
+            boxShadow: "0 20px 60px rgba(250, 173, 20, 0.15), 0 8px 24px rgba(0,0,0,0.08)",
+            border: "1px solid rgba(250, 173, 20, 0.1)",
           }}
-          bodyStyle={{ padding: 28 }}
+          bodyStyle={{ padding: 36 }}
         >
-          <Space direction="vertical" size={6} style={{ width: "100%" }}>
-            <Title level={3} style={{ margin: 0 }}>
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: 16,
+              background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 16px",
+              boxShadow: "0 8px 24px rgba(250, 173, 20, 0.35)"
+            }}>
+              <span style={{ fontSize: 28, color: "#fff", fontWeight: "bold" }}>注</span>
+            </div>
+            <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
               注册管理端账号
             </Title>
-            <Text type="secondary">
+            <Text type="secondary" style={{ fontSize: 14 }}>
               请选择角色
             </Text>
-          </Space>
+          </div>
 
           <div style={{ height: 18 }} />
 
@@ -127,7 +136,21 @@ export default function RegisterPage() {
               <Select size="large" options={roleOptions} />
             </Form.Item>
 
-            <Button type="primary" htmlType="submit" size="large" block>
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              style={{
+                height: 48,
+                borderRadius: 10,
+                fontSize: 16,
+                fontWeight: 500,
+                background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
+                border: "none",
+                boxShadow: "0 4px 16px rgba(250, 173, 20, 0.35)",
+              }}
+            >
               注册
             </Button>
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Avatar, Card, Divider, Popover, Skeleton, Typography, Alert, Space } from "antd";
 import { InfoCircleOutlined } from "@ant-design/icons";
 import { fetchHotelReviewHistory, type ReviewHistoryData } from "../api/merchant";
@@ -59,7 +59,8 @@ export default function RejectReasonPopover({ hotelId, children, cache, setCache
         }));
         return;
       }
-      setCache((m) => ({ ...m, [hotelId]: { status: "success", data: resp.data } }));
+      const reviewData: ReviewHistoryData = resp.data;
+      setCache((m) => ({ ...m, [hotelId]: { status: "success", data: reviewData } }));
     } catch (e: any) {
       setCache((m) => ({
         ...m,

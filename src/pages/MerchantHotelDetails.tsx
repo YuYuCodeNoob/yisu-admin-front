@@ -1,5 +1,5 @@
 // src/pages/MerchantHotelDetail.tsx
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button, Card, Divider, Space, Tag, Typography, message } from "antd";
 import { ArrowLeftOutlined, EditOutlined } from "@ant-design/icons";
@@ -58,81 +58,140 @@ export default function MerchantHotelDetail() {
   return (
     <>
       {ctx}
-      <div style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
-        <Space style={{ width: "100%", justifyContent: "space-between" }}>
-          <Space>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => nav("/merchant")}>
+      <div style={{ padding: 24, maxWidth: 1400, margin: "0 auto" }}>
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          gap: 16,
+          marginBottom: 24,
+        }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+            <Button
+              icon={<ArrowLeftOutlined />}
+              onClick={() => nav("/merchant")}
+              size="large"
+              style={{ borderRadius: 10 }}
+            >
               返回列表
             </Button>
             <div>
-              <Title level={3} style={{ margin: 0 }}>
+              <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
                 {data?.name ?? "酒店详情"}
               </Title>
-              <Text type="secondary">{data?.address ?? ""}</Text>
+              <Text type="secondary" style={{ fontSize: 14 }}>{data?.address ?? ""}</Text>
             </div>
-          </Space>
+          </div>
 
           <Button
             type="primary"
             icon={<EditOutlined />}
             onClick={() => nav(`/merchant/hotels/${hotelId}/edit`)}
             disabled={!hotelId}
+            size="large"
+            style={{
+              borderRadius: 10,
+              background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
+              boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)",
+            }}
           >
             编辑
           </Button>
-        </Space>
-
-        <div style={{ height: 16 }} />
+        </div>
 
         <Card
           loading={loading}
-          style={{ borderRadius: 18, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}
-          bodyStyle={{ padding: 16 }}
+          style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)", border: "none" }}
+          bodyStyle={{ padding: 20 }}
         >
-          <BannerCarousel urls={data?.images?.bannerUrls} height={340} />
+          <BannerCarousel urls={data?.images?.bannerUrls} height={380} />
 
-          <div style={{ height: 14 }} />
+          <div style={{ height: 16 }} />
 
-          <Space wrap>
-            {typeof data?.star === "number" && <Tag>{data.star} 星</Tag>}
-            {typeof data?.min_price !== "undefined" && <Tag>¥ {data.min_price} 起</Tag>}
-            {typeof data?.audit_status === "number" && auditTag(data.audit_status)}
-            {typeof data?.status === "number" && onlineTag(data.status)}
-          </Space>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 20,
+          }}>
+            <Space wrap>
+              {typeof data?.star === "number" && (
+                <Tag style={{
+                  borderRadius: 8,
+                  padding: "4px 12px",
+                  background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
+                  color: "#fff",
+                  border: "none",
+                  fontWeight: 500,
+                }}>
+                  {data.star} ★
+                </Tag>
+              )}
+              {typeof data?.min_price !== "undefined" && (
+                <Tag style={{
+                  borderRadius: 8,
+                  padding: "4px 12px",
+                  background: "linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)",
+                  color: "#fff",
+                  border: "none",
+                  fontWeight: 500,
+                }}>
+                  ¥ {data.min_price} 起
+                </Tag>
+              )}
+              {typeof data?.audit_status === "number" && auditTag(data.audit_status)}
+              {typeof data?.status === "number" && onlineTag(data.status)}
+            </Space>
+          </div>
 
-          <Divider />
+          <Divider style={{ margin: "16px 0" }} />
 
-          <Title level={5} style={{ marginTop: 0 }}>
-            基础信息
+          <Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>
+            <span style={{ paddingLeft: 12, borderLeft: "3px solid #1677ff" }}> 基础信息</span>
           </Title>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+            gap: 16,
+            padding: 16,
+            background: "#fafafa",
+            borderRadius: 12,
+          }}>
             <div>
               <Text type="secondary">英文名：</Text>
-              <Text>{data?.hotel_info?.name_en ?? "-"}</Text>
+              <Text strong style={{ marginLeft: 8 }}>{data?.hotel_info?.name_en ?? "-"}</Text>
             </div>
             <div>
               <Text type="secondary">电话：</Text>
-              <Text>{data?.hotel_info?.phone ?? "-"}</Text>
+              <Text strong style={{ marginLeft: 8 }}>{data?.hotel_info?.phone ?? "-"}</Text>
             </div>
             <div>
               <Text type="secondary">开业时间：</Text>
-              <Text>{data?.hotel_info?.open_date ? String(data.hotel_info.open_date).slice(0, 10) : "-"}</Text>
+              <Text strong style={{ marginLeft: 8 }}>{data?.hotel_info?.open_date ? String(data.hotel_info.open_date).slice(0, 10) : "-"}</Text>
             </div>
             <div>
               <Text type="secondary">行政区划：</Text>
-              <Text>{data?.adcode ?? "-"}</Text>
+              <Text strong style={{ marginLeft: 8 }}>{data?.adcode ?? "-"}</Text>
             </div>
           </div>
 
-          <div style={{ height: 10 }} />
-          <div>
+          <div style={{ marginTop: 16 }}>
             <Text type="secondary">简介：</Text>
-            <div style={{ marginTop: 6 }}>
-              <Text>{data?.hotel_info?.desc ?? "-"}</Text>
+            <div style={{
+              marginTop: 8,
+              padding: 16,
+              background: "#fafafa",
+              borderRadius: 12,
+              border: "1px solid rgba(0,0,0,0.06)",
+            }}>
+              <Text style={{ lineHeight: 1.8 }}>{data?.hotel_info?.desc ?? "-"}</Text>
             </div>
           </div>
 
-          <Divider />
+          <Divider style={{ margin: "24px 0" }} />
 
           <Title level={5} style={{ marginTop: 0 }}>
             详情图

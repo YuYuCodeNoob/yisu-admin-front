@@ -224,44 +224,45 @@ export default function MerchantHotelEdit() {
   return (
     <>
       {ctx}
-      <div style={{ padding: 24, maxWidth: 1100, margin: "0 auto" }}>
+      <div style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
         {/* ── 顶部导航栏 ── */}
-        <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
-          <div>
-            <Space align="center">
-              <Button icon={<ArrowLeftOutlined />} onClick={() => nav(`/merchant/hotels/${hotelId}`)}>
-                返回详情
-              </Button>
-              <Title level={3} style={{ margin: 0 }}>
-                编辑酒店
-              </Title>
-              {auditTag(auditStatus)}
-            </Space>
-            <div style={{ marginTop: 6 }}>
-              <Text type="secondary">修改保存后，若酒店重新进入审核流程，审核状态将更新。</Text>
+        <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => nav(`/merchant/hotels/${hotelId}`)} size="large" style={{ borderRadius: 10 }}>
+              返回详情
+            </Button>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <Title level={3} style={{ margin: 0 }}>
+                  编辑酒店
+                </Title>
+                {auditTag(auditStatus)}
+              </div>
+              <Text type="secondary" style={{ fontSize: 14, display: "block", marginTop: 4 }}>
+                修改保存后，若酒店重新进入审核流程，审核状态将更新。
+              </Text>
             </div>
           </div>
 
-          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={() => form.submit()}>
+          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={() => form.submit()} size="large" style={{ borderRadius: 10, background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)", boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)" }}>
             保存修改
           </Button>
-        </Space>
+        </div>
 
-        <div style={{ height: 16 }} />
+        <div style={{ height: 24 }} />
 
         <Spin spinning={pageLoading}>
           {/* ── 基础信息表单 ── */}
           <Card
-            title="基础信息"
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>基础信息</span>}
             style={{
-              borderRadius: 16,
+              borderRadius: 20,
               boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
               marginBottom: 20,
             }}
-            bodyStyle={{ padding: 20 }}
           >
             <Form form={form} layout="vertical" onFinish={onSubmit}>
-              <Row gutter={16}>
+              <Row gutter={[20, 0]}>
                 <Col span={12}>
                   <Form.Item label="酒店名称（中文）" name="name" rules={[{ required: true, message: "请输入酒店中文名" }]}>
                     <Input placeholder="例如：北京王府半岛酒店" allowClear />
@@ -345,9 +346,8 @@ export default function MerchantHotelEdit() {
 
           {/* ── Banner 图片管理 ── */}
           <Card
-            title="Banner 图片管理"
-            style={{ borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}
-            bodyStyle={{ padding: 20 }}
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>Banner 图片管理</span>}
+            style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}
           >
             <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
               点击图片可预览；右上角可编辑/删除。上传后会自动追加到末尾（sortOrder = 最大 sort + 1）。
@@ -425,7 +425,7 @@ export default function MerchantHotelEdit() {
                 <Image src={active.url} alt="" style={{ width: "100%", maxHeight: 420, objectFit: "cover" }} />
               </div>
 
-              <Card size="small" style={{ borderRadius: 14, background: "#fbfbfb" }} bodyStyle={{ padding: 12 }}>
+              <Card size="small" style={{ borderRadius: 14, background: "#fbfbfb" }}>
                 <Space direction="vertical" style={{ width: "100%" }} size={10}>
                   <Text strong>操作</Text>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Badge,
   Button,
@@ -118,7 +118,6 @@ export default function BannerManager(props: { hotelId: string }) {
           borderRadius: 18,
           boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
         }}
-        bodyStyle={{ padding: 16 }}
         title={
           <Space style={{ width: "100%", justifyContent: "space-between" }}>
             <Space>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Space, Table, Tag, Typography, message, Popconfirm } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -180,44 +180,71 @@ export default function MerchantHome() {
   return (
     <>
       {ctx}
-      <div style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
-        <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
-          <div>
-            <Title level={3} style={{ margin: 0 }}>
-              商户后台 · 酒店管理
-            </Title>
-            <Text type="secondary">欢迎，{name ?? "商户"}。这里展示你名下的酒店列表（分页）。</Text>
+      <div style={{ padding: 24, maxWidth: 1400, margin: "0 auto" }}>
+        <div style={{
+          background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
+          borderRadius: 16,
+          padding: 24,
+          marginBottom: 24,
+          color: "#fff",
+          boxShadow: "0 8px 24px rgba(22, 119, 255, 0.3)"
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+            <div>
+              <Title level={3} style={{ margin: 0, color: "#fff" }}>
+                商户后台 · 酒店管理
+              </Title>
+              <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 14 }}>
+                欢迎，{name ?? "商户"}。这里展示你名下的酒店列表。
+              </Text>
+            </div>
+            <Space>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => load(page, pageSize)}
+                style={{ background: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff" }}
+              >
+                刷新
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => nav("/merchant/hotels/new")}
+                style={{ background: "#fff", color: "#1677ff", border: "none", fontWeight: 500 }}
+              >
+                新增酒店
+              </Button>
+              <Button
+                icon={<LogoutOutlined />}
+                onClick={logout}
+                danger
+              >
+                退出
+              </Button>
+            </Space>
           </div>
+        </div>
 
-          <Space>
-            <Button icon={<ReloadOutlined />} onClick={() => load(page, pageSize)}>
-              刷新
-            </Button>
-
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => nav("/merchant/hotels/new")}>
-              新增酒店
-            </Button>
-
-            <Button icon={<LogoutOutlined />} onClick={logout}>
-              退出
-            </Button>
-          </Space>
-        </Space>
-
-        <div style={{ height: 16 }} />
-
-        <Card style={{ borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }} bodyStyle={{ padding: 12 }}>
+        <Card
+          style={{
+            borderRadius: 16,
+            boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
+            border: "none"
+          }}
+          bodyStyle={{ padding: 0 }}
+        >
           <Table
             rowKey="id"
             loading={loading}
             columns={columns}
             dataSource={items}
-            scroll={{ x: 900 }}
+            scroll={{ x: 1000 }}
             pagination={{
               current: page,
               pageSize,
               total,
               showSizeChanger: true,
+              showTotal: (total) => `共 ${total} 条记录`,
               onChange: (p, ps) => {
                 setPage(p);
                 setPageSize(ps);

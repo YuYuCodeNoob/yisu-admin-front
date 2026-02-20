@@ -1,6 +1,5 @@
-import React from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Button, Card, Form, Input, Typography, message, Space } from "antd";
+import { Button, Card, Form, Input, Typography, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { login } from "../api/auth";
 import { setAuth } from "../auth/token";
@@ -40,29 +39,40 @@ export default function LoginPage() {
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background:
-            "radial-gradient(1200px 600px at 20% 20%, rgba(22,119,255,0.18), transparent 60%)," +
-            "radial-gradient(900px 500px at 80% 30%, rgba(82,196,26,0.14), transparent 60%)," +
-            "linear-gradient(180deg, #f7f9ff 0%, #ffffff 60%)",
+          background: "linear-gradient(135deg, #e6f4ff 0%, #f0f5ff 50%, #fff7e6 100%)",
           padding: 24,
         }}
       >
         <Card
           style={{
             width: 420,
-            borderRadius: 16,
-            boxShadow: "0 18px 50px rgba(0,0,0,0.08)",
+            borderRadius: 20,
+            boxShadow: "0 20px 60px rgba(22, 119, 255, 0.15), 0 8px 24px rgba(0,0,0,0.08)",
+            border: "1px solid rgba(22, 119, 255, 0.1)",
           }}
-          bodyStyle={{ padding: 28 }}
+          bodyStyle={{ padding: 36 }}
         >
-          <Space direction="vertical" size={6} style={{ width: "100%" }}>
-            <Title level={3} style={{ margin: 0 }}>
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: 16,
+              background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 16px",
+              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)"
+            }}>
+              <span style={{ fontSize: 28, color: "#fff", fontWeight: "bold" }}>易</span>
+            </div>
+            <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
               易宿 · 酒店管理系统
             </Title>
-            <Text type="secondary">
+            <Text type="secondary" style={{ fontSize: 14 }}>
               商户录入酒店信息 / 审核员审核与上下线
             </Text>
-          </Space>
+          </div>
 
           <div style={{ height: 18 }} />
 
@@ -91,7 +101,21 @@ export default function LoginPage() {
               />
             </Form.Item>
 
-            <Button type="primary" htmlType="submit" size="large" block>
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              style={{
+                height: 48,
+                borderRadius: 10,
+                fontSize: 16,
+                fontWeight: 500,
+                background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
+                border: "none",
+                boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)",
+              }}
+            >
               登录
             </Button>
 
