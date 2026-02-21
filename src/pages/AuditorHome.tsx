@@ -1,9 +1,10 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload";
+import ImgCrop from "antd-img-crop";
 import { clearAuth, getDisplayName, getAvatarUrl, setAvatarUrl } from "../auth/token";
 import {
   fetchAuditorHotels,
@@ -67,7 +68,6 @@ export default function AuditorHome() {
   const [editName, setEditName] = useState(userName);
   const [avatarFileList, setAvatarFileList] = useState<UploadFile[]>([]);
   const [currentAvatarUrl, setCurrentAvatarUrl] = useState(userAvatarUrl);
-  const uploadRef = useRef<any>(null);
 
   // 打开编辑弹窗时初始化数据
   function openProfileModal() {
@@ -635,33 +635,49 @@ export default function AuditorHome() {
               icon={!currentAvatarUrl && !avatarFileList[0]?.url && <UserOutlined />}
               style={{ background: "#f0f0f0", color: "#999" }}
             />
-            <Upload
-              ref={uploadRef}
-              accept="image/*"
-              showUploadList={false}
-              beforeUpload={() => false}
-              onChange={handleAvatarChange}
-              fileList={avatarFileList}
+            <ImgCrop
+              modalTitle="裁剪头像"
+              aspect={1}
+              circularCrop
+              modalOk="确定"
+              modalCancel="取消"
             >
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 0,
-                  right: 0,
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  background: "#52c41a",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  border: "2px solid #fff",
+              <Upload
+                accept="image/*"
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  // 创建预览 URL
+                  const url = URL.createObjectURL(file);
+                  setAvatarFileList([{
+                    uid: '-1',
+                    name: file.name,
+                    url,
+                    originFileObj: file,
+                  } as UploadFile]);
+                  return false;
                 }}
+                fileList={avatarFileList}
               >
-                <CameraOutlined style={{ color: "#fff", fontSize: 12 }} />
-              </div>
-            </Upload>
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    right: 0,
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    background: "#52c41a",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    border: "2px solid #fff",
+                  }}
+                >
+                  <CameraOutlined style={{ color: "#fff", fontSize: 12 }} />
+                </div>
+              </Upload>
+            </ImgCrop>
           </div>
           <div style={{ marginTop: 8 }}>
             <Text type="secondary" style={{ fontSize: 12 }}>点击头像更换</Text>
