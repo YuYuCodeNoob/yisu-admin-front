@@ -72,14 +72,15 @@ export default function RegisterPage() {
               alignItems: "center",
               justifyContent: "center",
               margin: "0 auto 16px",
-              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)"
+              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)",
+              cursor: "default",
             }}>
               <span style={{ fontSize: 28, color: "#fff", fontWeight: "bold" }}>注</span>
             </div>
-            <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
+            <Title level={3} style={{ margin: 0, color: "#1a1a1a", cursor: "default" }}>
               易宿 · 注册账号
             </Title>
-            <Text type="secondary" style={{ fontSize: 14 }}>
+            <Text type="secondary" style={{ fontSize: 14, cursor: "default" }}>
               请选择角色
             </Text>
           </div>

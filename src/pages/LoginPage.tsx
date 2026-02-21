@@ -72,14 +72,15 @@ export default function LoginPage() {
               alignItems: "center",
               justifyContent: "center",
               margin: "0 auto 16px",
-              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)"
+              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)",
+              cursor: "default",
             }}>
               <span style={{ fontSize: 28, color: "#fff", fontWeight: "bold" }}>易</span>
             </div>
-            <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
+            <Title level={3} style={{ margin: 0, color: "#1a1a1a", cursor: "default" }}>
               易宿 · 酒店管理系统
             </Title>
-            <Text type="secondary" style={{ fontSize: 14 }}>
+            <Text type="secondary" style={{ fontSize: 14, cursor: "default" }}>
               商户录入酒店信息 / 审核员审核与上下线
             </Text>
           </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined } from "@ant-design/icons";
+import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined, EyeOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload";
 import ImgCrop from "antd-img-crop";
 import { clearAuth, getDisplayName, getAvatarUrl, setAvatarUrl } from "../auth/token";
@@ -11,7 +11,9 @@ import {
   auditHotel,
   onlineHotel,
   offlineHotel,
+  fetchHotelDetail,
   type AuditorHotel,
+  type HotelDetailInfo,
 } from "../api/auditor";
 import { updateProfile, uploadAvatar } from "../api/auth";
 
@@ -58,6 +60,12 @@ export default function AuditorHome() {
   const [auditAction, setAuditAction] = useState<1 | 2>(1);
   const [rejectReason, setRejectReason] = useState("");
   const [auditing, setAuditing] = useState(false);
+
+  // 详情查看弹窗
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailData, setDetailData] = useState<HotelDetailInfo | null>(null);
+  const [selectedHotelForDetail, setSelectedHotelForDetail] = useState<AuditorHotel | null>(null);
 
   // Online toggle
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -175,6 +183,28 @@ export default function AuditorHome() {
 
   function handleSearch() {
     loadData(1, pageSize);
+  }
+
+  // 查看酒店详情
+  async function openDetailModal(hotel: AuditorHotel) {
+    setSelectedHotelForDetail(hotel);
+    setDetailModalOpen(true);
+    setDetailData(null);
+    setDetailLoading(true);
+    try {
+      const resp = await fetchHotelDetail(hotel.id);
+      if (resp.ok && resp.hotel) {
+        setDetailData(resp.hotel);
+      } else {
+        msg.error("获取酒店详情失败");
+        setDetailModalOpen(false);
+      }
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? "请求失败");
+      setDetailModalOpen(false);
+    } finally {
+      setDetailLoading(false);
+    }
   }
 
   function openAuditModal(hotel: AuditorHotel, action: 1 | 2) {
@@ -302,9 +332,16 @@ export default function AuditorHome() {
     {
       title: "操作",
       key: "action",
-      width: 200,
+      width: 260,
       render: (_, r) => (
         <Space>
+          <Button
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => openDetailModal(r)}
+          >
+            详情
+          </Button>
           {r.audit_status === 0 && (
             <>
               <Button
@@ -616,6 +653,118 @@ export default function AuditorHome() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* 酒店详情弹窗 */}
+      <Modal
+        title="酒店详情"
+        open={detailModalOpen}
+        onCancel={() => setDetailModalOpen(false)}
+        footer={null}
+        width={800}
+        centered
+      >
+        {detailLoading ? (
+          <div style={{ textAlign: "center", padding: 40 }}>加载中...</div>
+        ) : detailData ? (
+          <div>
+            {/* Banner 图 */}
+            {detailData.images?.bannerUrls && detailData.images.bannerUrls.length > 0 && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ display: "block", marginBottom: 8 }}>Banner 图</Text>
+                <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8 }}>
+                  {detailData.images.bannerUrls.map((url, idx) => (
+                    <img
+                      key={idx}
+                      src={url}
+                      alt={`banner-${idx}`}
+                      style={{ height: 120, borderRadius: 8, objectFit: "cover" }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 基础信息 */}
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gap: 12,
+              padding: 16,
+              background: "#fafafa",
+              borderRadius: 12,
+              marginBottom: 16,
+            }}>
+              <div><Text type="secondary">酒店名称：</Text><Text strong>{detailData.name}</Text></div>
+              <div><Text type="secondary">酒店星级：</Text><Text strong>{detailData.star} ★</Text></div>
+              <div><Text type="secondary">最低价：</Text><Text strong>¥ {detailData.min_price}</Text></div>
+              <div><Text type="secondary">地址：</Text><Text strong>{detailData.address}</Text></div>
+              <div><Text type="secondary">行政区划：</Text><Text strong>{detailData.adcode || "-"}</Text></div>
+              <div><Text type="secondary">商户名称：</Text><Text strong>{selectedHotelForDetail?.merchant_name || "-"}</Text></div>
+              <div><Text type="secondary">英文名：</Text><Text strong>{detailData.hotel_info?.name_en || "-"}</Text></div>
+              <div><Text type="secondary">电话：</Text><Text strong>{detailData.hotel_info?.phone || "-"}</Text></div>
+              <div><Text type="secondary">开业时间：</Text><Text strong>{detailData.hotel_info?.open_date ? String(detailData.hotel_info.open_date).slice(0, 10) : "-"}</Text></div>
+              <div><Text type="secondary">审核状态：</Text>{auditTag(selectedHotelForDetail?.audit_status ?? detailData?.audit_status)}</div>
+              <div><Text type="secondary">上线状态：</Text>{detailData.status === 1 ? <Tag color="green">上线</Tag> : <Tag>下线</Tag>}</div>
+            </div>
+
+            {/* 简介 */}
+            {detailData.hotel_info?.desc && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ display: "block", marginBottom: 8 }}>简介</Text>
+                <div style={{
+                  padding: 16,
+                  background: "#fafafa",
+                  borderRadius: 12,
+                  border: "1px solid rgba(0,0,0,0.06)",
+                }}>
+                  <Text style={{ lineHeight: 1.8 }}>{detailData.hotel_info.desc}</Text>
+                </div>
+              </div>
+            )}
+
+            {/* 详情图 */}
+            {detailData.images?.detailUrls && detailData.images.detailUrls.length > 0 && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ display: "block", marginBottom: 8 }}>详情图</Text>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {detailData.images.detailUrls.map((url, idx) => (
+                    <img
+                      key={idx}
+                      src={url}
+                      alt={`detail-${idx}`}
+                      style={{ height: 100, borderRadius: 8, objectFit: "cover" }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 房型图 */}
+            {detailData.images?.roomTypeUrls && Object.keys(detailData.images.roomTypeUrls).length > 0 && (
+              <div>
+                <Text strong style={{ display: "block", marginBottom: 8 }}>房型图</Text>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {Object.entries(detailData.images.roomTypeUrls).map(([roomTypeId, urls]) => (
+                    <div key={roomTypeId} style={{ padding: 12, background: "#fafafa", borderRadius: 12 }}>
+                      <Text strong>房型 #{roomTypeId}</Text>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8, overflowX: "auto" }}>
+                        {(urls as string[]).map((url, idx) => (
+                          <img
+                            key={idx}
+                            src={url}
+                            alt={`room-${roomTypeId}-${idx}`}
+                            style={{ height: 80, borderRadius: 8, objectFit: "cover" }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
       </Modal>
 
       {/* 用户信息编辑弹窗 */}
