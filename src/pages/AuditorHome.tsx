@@ -1,9 +1,10 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select } from "antd";
+import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined } from "@ant-design/icons";
-import { clearAuth, getDisplayName } from "../auth/token";
+import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined } from "@ant-design/icons";
+import type { UploadFile } from "antd/es/upload";
+import { clearAuth, getDisplayName, getAvatarUrl, setAvatarUrl } from "../auth/token";
 import {
   fetchAuditorHotels,
   auditHotel,
@@ -11,6 +12,7 @@ import {
   offlineHotel,
   type AuditorHotel,
 } from "../api/auditor";
+import { updateProfile, uploadAvatar } from "../api/auth";
 
 const { Title, Text } = Typography;
 
@@ -28,7 +30,13 @@ function onlineTag(status: number) {
 
 export default function AuditorHome() {
   const navigate = useNavigate();
-  const name = getDisplayName();
+  const storedName = getDisplayName();
+  const storedAvatarUrl = getAvatarUrl();
+
+  // 使用状态来管理用户信息，以便在修改后能实时更新
+  const [userName, setUserName] = useState(storedName || "");
+  const [userAvatarUrl, setUserAvatarUrl] = useState(storedAvatarUrl || "");
+
   const [msg, ctx] = message.useMessage();
 
   const [loading, setLoading] = useState(false);
@@ -52,6 +60,70 @@ export default function AuditorHome() {
 
   // Online toggle
   const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  // 用户信息编辑相关
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [editName, setEditName] = useState(userName);
+  const [avatarFileList, setAvatarFileList] = useState<UploadFile[]>([]);
+  const [currentAvatarUrl, setCurrentAvatarUrl] = useState(userAvatarUrl);
+  const uploadRef = useRef<any>(null);
+
+  // 打开编辑弹窗时初始化数据
+  function openProfileModal() {
+    setEditName(userName);
+    setCurrentAvatarUrl(userAvatarUrl);
+    setAvatarFileList([]);
+    setProfileModalOpen(true);
+  }
+
+  // 保存用户信息
+  async function handleSaveProfile() {
+    if (!editName.trim()) {
+      msg.error("请输入昵称");
+      return;
+    }
+
+    setProfileLoading(true);
+    try {
+      // 先更新昵称
+      const profileResp = await updateProfile(editName.trim());
+      if (!profileResp.ok) {
+        msg.error(profileResp.message || "更新失败");
+        return;
+      }
+
+      let newAvatarUrl = currentAvatarUrl;
+
+      // 如果有新头像则上传
+      if (avatarFileList.length > 0 && avatarFileList[0]?.originFileObj) {
+        const avatarResp = await uploadAvatar(avatarFileList[0].originFileObj);
+        if (avatarResp.ok) {
+          newAvatarUrl = avatarResp.data.avatar_url;
+          setAvatarUrl(avatarResp.data.avatar_url);
+        }
+      }
+
+      // 更新本地状态
+      setUserName(editName.trim());
+      setUserAvatarUrl(newAvatarUrl);
+
+      // 同时更新 localStorage 中的 display_name
+      localStorage.setItem("displayName", editName.trim());
+
+      msg.success("保存成功");
+      setProfileModalOpen(false);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "保存失败");
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
+  // 上传前预览
+  function handleAvatarChange(info: { fileList: UploadFile[] }) {
+    setAvatarFileList(info.fileList.slice(-1));
+  }
 
   async function loadData(p = page, ps = pageSize) {
     setLoading(true);
@@ -289,10 +361,31 @@ export default function AuditorHome() {
                 审核员后台
               </Title>
               <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 14 }}>
-                欢迎，{name ?? "审核员"}。审核酒店申请，管理上下线。
+                欢迎，{userName ?? "审核员"}。审核酒店申请，管理上下线。
               </Text>
             </div>
             <Space>
+              <div
+                onClick={openProfileModal}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "4px 12px",
+                  background: "rgba(255,255,255,0.2)",
+                  borderRadius: 20,
+                  cursor: "pointer",
+                  border: "1px solid rgba(255,255,255,0.3)",
+                }}
+              >
+                <Avatar
+                  size={28}
+                  src={currentAvatarUrl}
+                  icon={!currentAvatarUrl && <UserOutlined />}
+                  style={{ background: "#fff", color: "#52c41a" }}
+                />
+                <Text style={{ color: "#fff", fontSize: 13 }}>{userName}</Text>
+              </div>
               <Button
                 icon={<ReloadOutlined />}
                 onClick={() => loadData(page, pageSize)}
@@ -523,6 +616,77 @@ export default function AuditorHome() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* 用户信息编辑弹窗 */}
+      <Modal
+        title="编辑个人信息"
+        open={profileModalOpen}
+        onCancel={() => setProfileModalOpen(false)}
+        footer={null}
+        centered
+        width={400}
+      >
+        <div style={{ textAlign: "center", padding: "16px 0" }}>
+          <div style={{ position: "relative", display: "inline-block" }}>
+            <Avatar
+              size={80}
+              src={avatarFileList[0]?.url || currentAvatarUrl}
+              icon={!currentAvatarUrl && !avatarFileList[0]?.url && <UserOutlined />}
+              style={{ background: "#f0f0f0", color: "#999" }}
+            />
+            <Upload
+              ref={uploadRef}
+              accept="image/*"
+              showUploadList={false}
+              beforeUpload={() => false}
+              onChange={handleAvatarChange}
+              fileList={avatarFileList}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  right: 0,
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: "#52c41a",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  border: "2px solid #fff",
+                }}
+              >
+                <CameraOutlined style={{ color: "#fff", fontSize: 12 }} />
+              </div>
+            </Upload>
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <Text type="secondary" style={{ fontSize: 12 }}>点击头像更换</Text>
+          </div>
+        </div>
+
+        <Form layout="vertical" style={{ marginTop: 16 }}>
+          <Form.Item label="昵称" required>
+            <Input
+              placeholder="请输入昵称"
+              value={editName}
+              onChange={e => setEditName(e.target.value)}
+              maxLength={64}
+            />
+          </Form.Item>
+        </Form>
+
+        <div style={{ textAlign: "right", marginTop: 16 }}>
+          <Space>
+            <Button onClick={() => setProfileModalOpen(false)}>取消</Button>
+            <Button type="primary" onClick={handleSaveProfile} loading={profileLoading}>
+              保存
+            </Button>
+          </Space>
+        </div>
       </Modal>
     </>
   );

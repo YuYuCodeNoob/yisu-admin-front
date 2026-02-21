@@ -1,5 +1,52 @@
 import { http } from "./http";
 
+export type UserInfo = {
+  username: string;
+  display_name: string;
+  avatar_url: string;
+  role: "consumer" | "merchant" | "auditor";
+  phone?: string;
+  email?: string;
+};
+
+export type UserInfoResp = {
+  ok: boolean;
+  data: UserInfo;
+};
+
+export type UpdateProfileResp = {
+  ok: boolean;
+  message: string;
+  data: UserInfo;
+};
+
+export type UploadAvatarResp = {
+  ok: boolean;
+  message: string;
+  data: {
+    avatar_url: string;
+  };
+};
+
+export async function getUserInfo() {
+  const resp = await http.get<UserInfoResp>("/user/info");
+  return resp.data;
+}
+
+export async function updateProfile(displayName: string) {
+  const resp = await http.put<UpdateProfileResp>("/user/profile", { display_name: displayName });
+  return resp.data;
+}
+
+export async function uploadAvatar(file: File) {
+  const formData = new FormData();
+  formData.append("avatar", file);
+  const resp = await http.post<UploadAvatarResp>("/user/avatar", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return resp.data;
+}
+
 export type LoginResp = {
   message: string;
   data: {

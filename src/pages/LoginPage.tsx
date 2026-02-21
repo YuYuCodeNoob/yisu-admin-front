@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { Button, Card, Form, Input, Typography, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
-import { login } from "../api/auth";
+import { login, getUserInfo } from "../api/auth";
 import { setAuth } from "../auth/token";
 
 const { Title, Text } = Typography;
@@ -20,6 +20,16 @@ export default function LoginPage() {
 
       const role = resp.data.role;
       setAuth(resp.token, role, resp.data.display_name);
+
+      // 获取完整用户信息（包括头像）
+      try {
+        const infoResp = await getUserInfo();
+        if (infoResp.ok && infoResp.data.avatar_url) {
+          setAuth(resp.token, role, resp.data.display_name, infoResp.data.avatar_url);
+        }
+      } catch {
+        // 忽略获取用户信息错误
+      }
 
       msg.success("登录成功");
 
