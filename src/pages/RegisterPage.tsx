@@ -49,7 +49,7 @@ export default function RegisterPage() {
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background: "linear-gradient(135deg, #fff7e6 0%, #fff 50%, #e6f7ff 100%)",
+          background: "linear-gradient(135deg, #e6f4ff 0%, #f0f5ff 50%, #fff7e6 100%)",
           padding: 24,
         }}
       >
@@ -57,8 +57,8 @@ export default function RegisterPage() {
           style={{
             width: 460,
             borderRadius: 20,
-            boxShadow: "0 20px 60px rgba(250, 173, 20, 0.15), 0 8px 24px rgba(0,0,0,0.08)",
-            border: "1px solid rgba(250, 173, 20, 0.1)",
+            boxShadow: "0 20px 60px rgba(22, 119, 255, 0.15), 0 8px 24px rgba(0,0,0,0.08)",
+            border: "1px solid rgba(22, 119, 255, 0.1)",
           }}
           bodyStyle={{ padding: 36 }}
         >
@@ -67,17 +67,17 @@ export default function RegisterPage() {
               width: 64,
               height: 64,
               borderRadius: 16,
-              background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
+              background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               margin: "0 auto 16px",
-              boxShadow: "0 8px 24px rgba(250, 173, 20, 0.35)"
+              boxShadow: "0 8px 24px rgba(22, 119, 255, 0.35)"
             }}>
               <span style={{ fontSize: 28, color: "#fff", fontWeight: "bold" }}>注</span>
             </div>
             <Title level={3} style={{ margin: 0, color: "#1a1a1a" }}>
-              注册管理端账号
+              易宿 · 注册账号
             </Title>
             <Text type="secondary" style={{ fontSize: 14 }}>
               请选择角色
@@ -146,9 +146,9 @@ export default function RegisterPage() {
                 borderRadius: 10,
                 fontSize: 16,
                 fontWeight: 500,
-                background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
+                background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
                 border: "none",
-                boxShadow: "0 4px 16px rgba(250, 173, 20, 0.35)",
+                boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)",
               }}
             >
               注册
