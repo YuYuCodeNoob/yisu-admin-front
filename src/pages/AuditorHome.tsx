@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import { clearAuth, getDisplayName } from "../auth/token";
+import {
+  fetchAuditorHotels,
+  auditHotel,
+  onlineHotel,
+  offlineHotel,
+  type AuditorHotel,
+} from "../api/auditor";
 
 const { Title, Text } = Typography;
 
@@ -19,41 +26,26 @@ function onlineTag(status: number) {
   return status === 1 ? <Tag color="green">上线</Tag> : <Tag>下线</Tag>;
 }
 
-// Mock data for auditor
-interface HotelItem {
-  id: string;
-  name: string;
-  address: string;
-  star: number;
-  minPrice: number;
-  auditStatus: 0 | 1 | 2;
-  onlineStatus: 0 | 1;
-  merchantName: string;
-  createTime: string;
-}
-
-const mockHotels: HotelItem[] = [
-  { id: "1", name: "北京王府半岛酒店", address: "北京市东城区王府井", star: 5, minPrice: 2888, auditStatus: 0, onlineStatus: 0, merchantName: "商户A", createTime: "2024-01-15" },
-  { id: "2", name: "上海外滩华尔道夫酒店", address: "上海市黄浦区中山东一路", star: 5, minPrice: 3888, auditStatus: 1, onlineStatus: 1, merchantName: "商户B", createTime: "2024-01-10" },
-  { id: "3", name: "杭州西子湖四季酒店", address: "杭州市西湖区灵隐路", star: 5, minPrice: 3588, auditStatus: 2, onlineStatus: 0, merchantName: "商户C", createTime: "2024-01-08" },
-  { id: "4", name: "广州白天鹅宾馆", address: "广州市荔湾区沙面大街", star: 4, minPrice: 1288, auditStatus: 0, onlineStatus: 0, merchantName: "商户D", createTime: "2024-01-20" },
-  { id: "5", name: "深圳华侨城洲际酒店", address: "深圳市南山区华侨城", star: 5, minPrice: 2588, auditStatus: 1, onlineStatus: 1, merchantName: "商户E", createTime: "2024-01-12" },
-];
-
 export default function AuditorHome() {
   const navigate = useNavigate();
   const name = getDisplayName();
   const [msg, ctx] = message.useMessage();
 
   const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<HotelItem[]>([]);
-  const [filteredItems, setFilteredItems] = useState<HotelItem[]>([]);
+  const [items, setItems] = useState<AuditorHotel[]>([]);
+  const [total, setTotal] = useState(0);
+
+  // 统计数据（独立于列表，避免筛选后数字变化）
+  const [stats, setStats] = useState({ pending: 0, approved: 0, rejected: 0, total: 0 });
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchText, setSearchText] = useState("");
   const [auditFilter, setAuditFilter] = useState<number | "all">("all");
 
   // Audit modal
   const [auditModalOpen, setAuditModalOpen] = useState(false);
-  const [selectedHotel, setSelectedHotel] = useState<HotelItem | null>(null);
+  const [selectedHotel, setSelectedHotel] = useState<AuditorHotel | null>(null);
   const [auditAction, setAuditAction] = useState<1 | 2>(1);
   const [rejectReason, setRejectReason] = useState("");
   const [auditing, setAuditing] = useState(false);
@@ -61,45 +53,59 @@ export default function AuditorHome() {
   // Online toggle
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
+  async function loadData(p = page, ps = pageSize) {
+    setLoading(true);
+    try {
+      const resp = await fetchAuditorHotels({
+        page: p,
+        pageSize: ps,
+        audit_status: auditFilter,
+        search: searchText || undefined,
+      });
+      if (!resp.ok) {
+        msg.error("获取酒店列表失败");
+        return;
+      }
+      setItems(resp.data.hotels);
+      setTotal(resp.data.total);
+      setPage(resp.data.page);
+      setPageSize(resp.data.pageSize);
+
+      // 如果是第一次加载（筛选条件为 all），则获取统计数据
+      if (auditFilter === "all" && !searchText) {
+        // 获取全部数据用于统计
+        const allResp = await fetchAuditorHotels({
+          page: 1,
+          pageSize: 1000,
+          audit_status: "all",
+        });
+        if (allResp.ok) {
+          const hotels = allResp.data.hotels;
+          setStats({
+            pending: hotels.filter(h => h.audit_status === 0).length,
+            approved: hotels.filter(h => h.audit_status === 1).length,
+            rejected: hotels.filter(h => h.audit_status === 2).length,
+            total: hotels.length,
+          });
+        }
+      }
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? "请求失败");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    loadData();
+    loadData(1, pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    filterData();
-  }, [items, searchText, auditFilter]);
-
-  function loadData() {
-    setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setItems(mockHotels);
-      setLoading(false);
-    }, 500);
+  function handleSearch() {
+    loadData(1, pageSize);
   }
 
-  function filterData() {
-    let result = [...items];
-
-    // Search filter
-    if (searchText) {
-      const lower = searchText.toLowerCase();
-      result = result.filter(item =>
-        item.name.toLowerCase().includes(lower) ||
-        item.address.toLowerCase().includes(lower) ||
-        item.merchantName.toLowerCase().includes(lower)
-      );
-    }
-
-    // Audit status filter
-    if (auditFilter !== "all") {
-      result = result.filter(item => item.auditStatus === auditFilter);
-    }
-
-    setFilteredItems(result);
-  }
-
-  function openAuditModal(hotel: HotelItem, action: 1 | 2) {
+  function openAuditModal(hotel: AuditorHotel, action: 1 | 2) {
     setSelectedHotel(hotel);
     setAuditAction(action);
     setRejectReason("");
@@ -115,32 +121,49 @@ export default function AuditorHome() {
     }
 
     setAuditing(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 800));
+    try {
+      const resp = await auditHotel(selectedHotel.id, {
+        approved: auditAction === 1,
+        reason: auditAction === 2 ? rejectReason : undefined,
+      });
 
-    setItems(prev => prev.map(item =>
-      item.id === selectedHotel.id
-        ? { ...item, auditStatus: auditAction as 0 | 1 | 2 }
-        : item
-    ));
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "审核失败");
+        return;
+      }
 
-    msg.success(auditAction === 1 ? "审核通过" : "已拒绝");
-    setAuditModalOpen(false);
-    setAuditing(false);
+      msg.success(auditAction === 1 ? "审核通过" : "已拒绝");
+      setAuditModalOpen(false);
+
+      // 刷新列表
+      await loadData(page, pageSize);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "请求失败");
+    } finally {
+      setAuditing(false);
+    }
   }
 
-  async function handleToggleOnline(hotel: HotelItem) {
+  async function handleToggleOnline(hotel: AuditorHotel) {
     setTogglingId(hotel.id);
-    await new Promise(resolve => setTimeout(resolve, 500));
+    try {
+      const action = hotel.status === 1 ? offlineHotel : onlineHotel;
+      const resp = await action(hotel.id);
 
-    setItems(prev => prev.map(item =>
-      item.id === hotel.id
-        ? { ...item, onlineStatus: item.onlineStatus === 1 ? 0 : 1 as 0 | 1 }
-        : item
-    ));
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "操作失败");
+        return;
+      }
 
-    msg.success(hotel.onlineStatus === 1 ? "已下线" : "已上线");
-    setTogglingId(null);
+      msg.success(hotel.status === 1 ? "已下线" : "已上线");
+
+      // 刷新列表
+      await loadData(page, pageSize);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "请求失败");
+    } finally {
+      setTogglingId(null);
+    }
   }
 
   function logout() {
@@ -148,7 +171,7 @@ export default function AuditorHome() {
     navigate("/login", { replace: true });
   }
 
-  const columns: ColumnsType<HotelItem> = [
+  const columns: ColumnsType<AuditorHotel> = useMemo(() => [
     {
       title: "酒店",
       dataIndex: "name",
@@ -164,8 +187,8 @@ export default function AuditorHome() {
     },
     {
       title: "商户",
-      dataIndex: "merchantName",
-      key: "merchantName",
+      dataIndex: "merchant_name",
+      key: "merchant_name",
       width: 100,
       render: (v) => <Tag>{v}</Tag>,
     },
@@ -178,40 +201,31 @@ export default function AuditorHome() {
     },
     {
       title: "最低价",
-      dataIndex: "minPrice",
-      key: "minPrice",
+      dataIndex: "min_price",
+      key: "min_price",
       width: 100,
       render: (v) => <Text strong style={{ color: "#ff4d4f" }}>¥{v}</Text>,
     },
     {
       title: "审核状态",
-      dataIndex: "auditStatus",
-      key: "auditStatus",
+      dataIndex: "audit_status",
+      key: "audit_status",
       width: 120,
-      render: (v) => (
-        <Space direction="vertical" size={4}>
-          {auditTag(v)}
-          {v === 2 && (
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              原因: 信息不完整
-            </Text>
-          )}
-        </Space>
-      ),
+      render: (v) => auditTag(v),
     },
     {
       title: "上线状态",
-      dataIndex: "onlineStatus",
-      key: "onlineStatus",
+      dataIndex: "status",
+      key: "status",
       width: 100,
       render: (v) => onlineTag(v),
     },
     {
       title: "创建时间",
-      dataIndex: "createTime",
-      key: "createTime",
-      width: 120,
-      render: (v) => <Text type="secondary">{v}</Text>,
+      dataIndex: "created_at",
+      key: "created_at",
+      width: 180,
+      render: (v) => <Text type="secondary">{v ? new Date(v).toLocaleString() : '-'}</Text>,
     },
     {
       title: "操作",
@@ -219,7 +233,7 @@ export default function AuditorHome() {
       width: 200,
       render: (_, r) => (
         <Space>
-          {r.auditStatus === 0 && (
+          {r.audit_status === 0 && (
             <>
               <Button
                 size="small"
@@ -240,21 +254,21 @@ export default function AuditorHome() {
               </Button>
             </>
           )}
-          {r.auditStatus !== 0 && (
+          {r.audit_status !== 0 && (
             <Button
               size="small"
-              type={r.onlineStatus === 1 ? "default" : "primary"}
-              icon={r.onlineStatus === 1 ? <CloseOutlined /> : <CheckOutlined />}
+              type={r.status === 1 ? "default" : "primary"}
+              icon={r.status === 1 ? <CloseOutlined /> : <CheckOutlined />}
               onClick={() => handleToggleOnline(r)}
               loading={togglingId === r.id}
             >
-              {r.onlineStatus === 1 ? "下线" : "上线"}
+              {r.status === 1 ? "下线" : "上线"}
             </Button>
           )}
         </Space>
       ),
     },
-  ];
+  ], [togglingId, page, pageSize]);
 
   return (
     <>
@@ -281,7 +295,7 @@ export default function AuditorHome() {
             <Space>
               <Button
                 icon={<ReloadOutlined />}
-                onClick={loadData}
+                onClick={() => loadData(page, pageSize)}
                 style={{ background: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff" }}
               >
                 刷新
@@ -300,69 +314,117 @@ export default function AuditorHome() {
         {/* Stats Cards */}
         <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
           <Col xs={24} sm={12} lg={6}>
-            <Card hoverable style={{ borderRadius: 12, border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
+            <Card
+              style={{
+                borderRadius: 12,
+                border: "none",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                setAuditFilter(0);
+                loadData(1, pageSize);
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 12,
                   background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center"
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  userSelect: "none",
                 }}>
-                  <Text style={{ fontSize: 20, color: "#fff" }}>⏳</Text>
+                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>⏳</Text>
                 </div>
                 <div>
-                  <Text type="secondary">待审核</Text>
-                  <Title level={3} style={{ margin: 0 }}>{items.filter(i => i.auditStatus === 0).length}</Title>
+                  <Text type="secondary" style={{ userSelect: "none" }}>待审核</Text>
+                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.pending}</Title>
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card hoverable style={{ borderRadius: 12, border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
+            <Card
+              style={{
+                borderRadius: 12,
+                border: "none",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                setAuditFilter(1);
+                loadData(1, pageSize);
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 12,
                   background: "linear-gradient(135deg, #52c41a 0%, #73d13d 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center"
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  userSelect: "none",
                 }}>
-                  <Text style={{ fontSize: 20, color: "#fff" }}>✓</Text>
+                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>✓</Text>
                 </div>
                 <div>
-                  <Text type="secondary">已通过</Text>
-                  <Title level={3} style={{ margin: 0 }}>{items.filter(i => i.auditStatus === 1).length}</Title>
+                  <Text type="secondary" style={{ userSelect: "none" }}>已通过</Text>
+                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.approved}</Title>
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card hoverable style={{ borderRadius: 12, border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
+            <Card
+              style={{
+                borderRadius: 12,
+                border: "none",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                setAuditFilter(2);
+                loadData(1, pageSize);
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 12,
                   background: "linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center"
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  userSelect: "none",
                 }}>
-                  <Text style={{ fontSize: 20, color: "#fff" }}>✕</Text>
+                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>✕</Text>
                 </div>
                 <div>
-                  <Text type="secondary">已拒绝</Text>
-                  <Title level={3} style={{ margin: 0 }}>{items.filter(i => i.auditStatus === 2).length}</Title>
+                  <Text type="secondary" style={{ userSelect: "none" }}>已拒绝</Text>
+                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.rejected}</Title>
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card hoverable style={{ borderRadius: 12, border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
+            <Card
+              style={{
+                borderRadius: 12,
+                border: "none",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                setAuditFilter("all");
+                loadData(1, pageSize);
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 12,
                   background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center"
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  userSelect: "none",
                 }}>
-                  <Text style={{ fontSize: 20, color: "#fff" }}>🏨</Text>
+                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>🏨</Text>
                 </div>
                 <div>
-                  <Text type="secondary">总酒店数</Text>
-                  <Title level={3} style={{ margin: 0 }}>{items.length}</Title>
+                  <Text type="secondary" style={{ userSelect: "none" }}>总酒店数</Text>
+                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.total}</Title>
                 </div>
               </div>
             </Card>
@@ -372,30 +434,18 @@ export default function AuditorHome() {
         {/* Filter Bar */}
         <Card style={{ borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.06)", border: "none", marginBottom: 24 }} bodyStyle={{ padding: 16 }}>
           <Row gutter={[16, 16]} align="middle">
-            <Col xs={24} sm={12} md={8}>
+            <Col xs={24}>
               <Input
-                placeholder="搜索酒店名称/地址/商户"
+                placeholder="搜索酒店名称/地址"
                 prefix={<SearchOutlined />}
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
+                onPressEnter={handleSearch}
                 allowClear
               />
             </Col>
-            <Col xs={24} sm={12} md={6}>
-              <Select
-                style={{ width: "100%" }}
-                value={auditFilter}
-                onChange={setAuditFilter}
-                options={[
-                  { label: "全部状态", value: "all" },
-                  { label: "待审核", value: 0 },
-                  { label: "已通过", value: 1 },
-                  { label: "已拒绝", value: 2 },
-                ]}
-              />
-            </Col>
             <Col>
-              <Text type="secondary">共 {filteredItems.length} 条结果</Text>
+              <Text type="secondary">共 {total} 条结果</Text>
             </Col>
           </Row>
         </Card>
@@ -406,12 +456,19 @@ export default function AuditorHome() {
             rowKey="id"
             loading={loading}
             columns={columns}
-            dataSource={filteredItems}
+            dataSource={items}
             scroll={{ x: 1200 }}
             pagination={{
-              pageSize: 10,
+              current: page,
+              pageSize,
+              total,
               showTotal: (total) => `共 ${total} 条记录`,
               showSizeChanger: true,
+              onChange: (p, ps) => {
+                setPage(p);
+                setPageSize(ps);
+                loadData(p, ps);
+              },
             }}
           />
         </Card>
