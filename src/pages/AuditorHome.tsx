@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload } from "antd";
+import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload, Image } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined, EyeOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload";
@@ -261,6 +261,14 @@ export default function AuditorHome() {
 
       // 刷新列表
       await loadData(page, pageSize);
+
+      // 刷新详情数据（如果详情弹窗已打开）
+      if (detailModalOpen && selectedHotelForDetail) {
+        const detailResp = await fetchHotelDetail(selectedHotelForDetail.id);
+        if (detailResp.ok && detailResp.hotel) {
+          setDetailData(detailResp.hotel);
+        }
+      }
     } catch (e: any) {
       msg.error(e?.response?.data?.error ?? e?.message ?? "请求失败");
     } finally {
@@ -740,24 +748,46 @@ export default function AuditorHome() {
               </div>
             )}
 
-            {/* 房型图 */}
-            {detailData.images?.roomTypeUrls && Object.keys(detailData.images.roomTypeUrls).length > 0 && (
+            {/* 房型信息 */}
+            {detailData.roomTypes && detailData.roomTypes.length > 0 && (
               <div>
-                <Text strong style={{ display: "block", marginBottom: 8 }}>房型图</Text>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  {Object.entries(detailData.images.roomTypeUrls).map(([roomTypeId, urls]) => (
-                    <div key={roomTypeId} style={{ padding: 12, background: "#fafafa", borderRadius: 12 }}>
-                      <Text strong>房型 #{roomTypeId}</Text>
-                      <div style={{ display: "flex", gap: 8, marginTop: 8, overflowX: "auto" }}>
-                        {(urls as string[]).map((url, idx) => (
-                          <img
-                            key={idx}
-                            src={url}
-                            alt={`room-${roomTypeId}-${idx}`}
-                            style={{ height: 80, borderRadius: 8, objectFit: "cover" }}
-                          />
-                        ))}
+                <Text strong style={{ display: "block", marginBottom: 8 }}>房型信息</Text>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+                  {detailData.roomTypes.map((rt) => (
+                    <div key={rt.id} style={{ padding: 12, background: "#fafafa", borderRadius: 12 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+                        <Text strong style={{ fontSize: 15 }}>{rt.name}</Text>
+                        {(selectedHotelForDetail?.status ?? detailData.status) === 0 ? (
+                          <Tag color="default">下架</Tag>
+                        ) : (
+                          <Tag color={rt.status === 1 ? "green" : "default"}>{rt.status === 1 ? "上架" : "下架"}</Tag>
+                        )}
                       </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, fontSize: 13 }}>
+                        <div><Text type="secondary">价格：</Text><Text strong style={{ color: "#ff4d4f" }}>¥{rt.price}</Text></div>
+                        <div><Text type="secondary">库存：</Text><Text>{rt.stock} 间</Text></div>
+                        <div><Text type="secondary">床型：</Text><Text>{["单床", "双床", "大床", "多床"][rt.bed_type] || "未知"}</Text></div>
+                        <div><Text type="secondary">入住人数：</Text><Text>{rt.capacity} 人</Text></div>
+                        <div><Text type="secondary">早餐：</Text><Text>{rt.breakfast_included === 1 ? "含早" : "不含早"}</Text></div>
+                        <div><Text type="secondary">退款：</Text><Text>{rt.refundable === 1 ? "可退" : "不可退"}</Text></div>
+                      </div>
+                      {rt.images && rt.images.length > 0 && (
+                        <div style={{ marginTop: 8 }}>
+                          <Text type="secondary" style={{ fontSize: 12 }}>房型图片：</Text>
+                          <div style={{ display: "flex", gap: 4, marginTop: 4, flexWrap: "wrap" }}>
+                            {rt.images.map((img) => (
+                              <div key={img.id} style={{ width: 60, height: 45, borderRadius: 4, overflow: "hidden" }}>
+                                <Image
+                                  src={img.url}
+                                  alt=""
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  preview={{ mask: <span>预览</span> }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -7,6 +7,7 @@ import {
   Col,
   DatePicker,
   Divider,
+  Empty,
   Form,
   Image,
   Input,
@@ -14,8 +15,10 @@ import {
   Modal,
   Popconfirm,
   Row,
+  Select,
   Space,
   Spin,
+  Switch,
   Tag,
   Typography,
   Upload,
@@ -35,7 +38,15 @@ import {
   fetchMerchantHotelDetail,
   updateMerchantHotel,
   uploadHotelBanner,
+  fetchRoomTypes,
+  createRoomType,
+  updateRoomType,
+  deleteRoomType,
+  uploadRoomTypeImage,
+  deleteRoomTypeImage,
   type UpdateHotelReq,
+  type RoomType,
+  type CreateRoomTypeReq,
 } from "../api/merchant";
 import { deleteHotelImage, fetchHotelImages, type HotelImageItem } from "../api/merchantImages";
 
@@ -60,7 +71,27 @@ export default function MerchantHotelEdit() {
 
   // ✅ 改：banner 改为带 id 的列表
   const [banners, setBanners] = useState<HotelImageItem[]>([]);
+  const [detailImages, setDetailImages] = useState<HotelImageItem[]>([]);
   const [auditStatus, setAuditStatus] = useState<0 | 1 | 2>(0);
+
+  // 房型管理
+  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
+  const [roomTypesLoading, setRoomTypesLoading] = useState(false);
+  const [roomTypeModalOpen, setRoomTypeModalOpen] = useState(false);
+  const [roomTypeModalMode, setRoomTypeModalMode] = useState<"add" | "edit">("add");
+  const [editingRoomType, setEditingRoomType] = useState<RoomType | null>(null);
+  const [roomTypeForm] = Form.useForm<CreateRoomTypeReq>();
+  const [roomTypeSaving, setRoomTypeSaving] = useState(false);
+  const [roomTypeNewImages, setRoomTypeNewImages] = useState<File[]>([]); // 添加房型时上传的图片
+
+  // 房型图片预览
+  const [roomTypeImagePreview, setRoomTypeImagePreview] = useState<{ roomTypeId: string; image: HotelImageItem } | null>(null);
+  const [roomTypeImageModalOpen, setRoomTypeImageModalOpen] = useState(false);
+  const [uploadingRoomTypeImage, setUploadingRoomTypeImage] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _setPreview = setRoomTypeImagePreview;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _setModalOpen = setRoomTypeImageModalOpen;
 
   // 预览 & 编辑弹窗
   const [active, setActive] = useState<HotelImageItem | null>(null);
@@ -82,8 +113,27 @@ export default function MerchantHotelEdit() {
         return;
       }
       setBanners(resp.data.banner_images ?? []);
+      setDetailImages(resp.data.detail_images ?? []);
     } catch (e: any) {
       msg.error(e?.response?.data?.error ?? e?.message ?? "加载 Banner 失败");
+    }
+  }
+
+  // 加载房型列表
+  async function loadRoomTypes() {
+    if (!hotelId) return;
+    setRoomTypesLoading(true);
+    try {
+      const resp = await fetchRoomTypes(hotelId);
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "加载房型失败");
+        return;
+      }
+      setRoomTypes(resp.data ?? []);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "加载房型失败");
+    } finally {
+      setRoomTypesLoading(false);
     }
   }
 
@@ -125,6 +175,7 @@ export default function MerchantHotelEdit() {
 
   useEffect(() => {
     load();
+    loadRoomTypes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelId]);
 
@@ -219,6 +270,157 @@ export default function MerchantHotelEdit() {
     );
     msg.success("已更新排序（前端显示）— 后端补 PATCH 接口后可持久化");
     setEditOpen(false);
+  }
+
+  // ===== 房型管理函数 =====
+
+  function openAddRoomType() {
+    setRoomTypeModalMode("add");
+    setEditingRoomType(null);
+    setRoomTypeNewImages([]); // 清空待上传图片
+    roomTypeForm.resetFields();
+    roomTypeForm.setFieldsValue({
+      bed_type: 0,
+      capacity: 2,
+      breakfast_included: 0,
+      refundable: 1,
+      price: 0,
+      stock: 0,
+      status: 1,
+    });
+    setRoomTypeModalOpen(true);
+  }
+
+  function openEditRoomType(rt: RoomType) {
+    setRoomTypeModalMode("edit");
+    setEditingRoomType(rt);
+    roomTypeForm.setFieldsValue({
+      name: rt.name,
+      bed_type: rt.bed_type,
+      capacity: rt.capacity,
+      breakfast_included: rt.breakfast_included,
+      refundable: rt.refundable,
+      price: rt.price,
+      stock: rt.stock,
+      status: rt.status,
+    });
+    setRoomTypeModalOpen(true);
+  }
+
+  async function onRoomTypeSubmit(values: CreateRoomTypeReq) {
+    if (!hotelId) return;
+    setRoomTypeSaving(true);
+    try {
+      if (roomTypeModalMode === "add") {
+        const resp = await createRoomType(hotelId, values, roomTypeNewImages);
+        if (!resp?.ok) {
+          msg.error(resp?.error ?? "添加房型失败");
+          return;
+        }
+        msg.success("房型添加成功");
+        setRoomTypeNewImages([]); // 清空图片
+      } else if (editingRoomType) {
+        const resp = await updateRoomType(editingRoomType.id, values);
+        if (!resp?.ok) {
+          msg.error(resp?.error ?? "更新房型失败");
+          return;
+        }
+        msg.success("房型更新成功");
+      }
+      setRoomTypeModalOpen(false);
+      await loadRoomTypes();
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "操作失败");
+    } finally {
+      setRoomTypeSaving(false);
+    }
+  }
+
+  async function onDeleteRoomType(rt: RoomType) {
+    try {
+      const resp = await deleteRoomType(rt.id);
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "删除房型失败");
+        return;
+      }
+      msg.success("房型删除成功");
+      await loadRoomTypes();
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "删除失败");
+    }
+  }
+
+  async function handleRoomTypeImageUpload(roomTypeId: string, file: File) {
+    setUploadingRoomTypeImage(roomTypeId);
+    try {
+      const nextSort = 0;
+      const resp = await uploadRoomTypeImage(roomTypeId, file, nextSort);
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "上传房型图片失败");
+        return;
+      }
+      msg.success("房型图片上传成功");
+      await loadRoomTypes();
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "上传失败");
+    } finally {
+      setUploadingRoomTypeImage(null);
+    }
+  }
+
+  async function handleDeleteRoomTypeImage(roomTypeId: string, imageId: string) {
+    try {
+      const resp = await deleteRoomTypeImage(roomTypeId, imageId);
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "删除图片失败");
+        return;
+      }
+      msg.success("图片删除成功");
+      await loadRoomTypes();
+      setRoomTypeImageModalOpen(false);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "删除失败");
+    }
+  }
+
+  // ===== 详情图上传 =====
+  async function handleDetailImageUpload(file: File) {
+    if (!hotelId) return;
+    setUploading(true);
+    try {
+      const nextSort = detailImages.length ? detailImages[detailImages.length - 1].sort_order + 1 : 0;
+      const { uploadHotelImage } = await import("../api/merchant");
+      const resp = await uploadHotelImage({ hotelId, file, sortOrder: nextSort, image_type: 2 });
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "上传详情图失败");
+        return;
+      }
+      msg.success("详情图上传成功");
+      await loadBanners();
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "上传失败");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function onDeleteDetailImage(item: HotelImageItem) {
+    if (!hotelId) return;
+    try {
+      const resp = await deleteHotelImage({
+        hotelId,
+        imageId: item.id,
+        imageUrl: item.url,
+      });
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "删除失败");
+        return;
+      }
+      msg.success("删除成功");
+      setDetailImages((prev) => prev.filter((x) => String(x.id) !== String(item.id)));
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "删除失败");
+    }
   }
 
   return (
@@ -402,6 +604,216 @@ export default function MerchantHotelEdit() {
               </Text>
             </Space>
           </Card>
+
+          {/* ── 详情图片管理 ── */}
+          <Card
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>详情图片管理</span>}
+            style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)", marginTop: 20 }}
+          >
+            <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
+              展示酒店特色设施、周边环境等详细信息图片。
+            </Text>
+
+            {detailImages.length > 0 ? (
+              <>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                    gap: 12,
+                    marginBottom: 20,
+                  }}
+                >
+                  {detailImages.map((item) => (
+                    <div
+                      key={String(item.id)}
+                      style={{
+                        position: "relative",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        border: "1px solid rgba(0,0,0,0.08)",
+                        background: "#fafafa",
+                      }}
+                    >
+                      <img
+                        src={item.url}
+                        alt=""
+                        style={{ width: "100%", height: 130, objectFit: "cover", display: "block" }}
+                        loading="lazy"
+                      />
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: 8,
+                          right: 8,
+                        }}
+                      >
+                        <Popconfirm
+                          title="删除这张详情图？"
+                          okText="删除"
+                          okButtonProps={{ danger: true }}
+                          cancelText="取消"
+                          onConfirm={() => onDeleteDetailImage(item)}
+                        >
+                          <Button size="small" danger icon={<DeleteOutlined />} />
+                        </Popconfirm>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Divider style={{ margin: "0 0 16px" }} />
+              </>
+            ) : (
+              <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
+                暂无详情图片
+              </Text>
+            )}
+
+            <Space direction="vertical" style={{ width: "100%" }}>
+              <Text strong>上传新详情图</Text>
+              <Upload
+                accept="image/*"
+                showUploadList={false}
+                customRequest={({ file, onSuccess }) => {
+                  handleDetailImageUpload(file as File).then(() => onSuccess?.("ok"));
+                }}
+                disabled={uploading}
+              >
+                <Button icon={<UploadOutlined />} loading={uploading}>
+                  {uploading ? "上传中..." : "选择图片上传"}
+                </Button>
+              </Upload>
+            </Space>
+          </Card>
+
+          {/* ── 房型管理 ── */}
+          <Card
+            title={
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 16, fontWeight: 600 }}>房型管理</span>
+                <Button type="primary" onClick={openAddRoomType}>
+                  添加房型
+                </Button>
+              </div>
+            }
+            style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)", marginTop: 20 }}
+          >
+            <Spin spinning={roomTypesLoading}>
+              {roomTypes.length > 0 ? (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                    gap: 16,
+                  }}
+                >
+                  {roomTypes.map((rt) => (
+                    <Card
+                      key={rt.id}
+                      size="small"
+                      style={{ borderRadius: 12 }}
+                      actions={[
+                        <Button type="text" icon={<EditOutlined />} onClick={() => openEditRoomType(rt)}>
+                          编辑
+                        </Button>,
+                        <Popconfirm
+                          title={`确定删除房型"${rt.name}"吗？`}
+                          okText="删除"
+                          okButtonProps={{ danger: true }}
+                          cancelText="取消"
+                          onConfirm={() => onDeleteRoomType(rt)}
+                        >
+                          <Button type="text" danger icon={<DeleteOutlined />}>
+                            删除
+                          </Button>
+                        </Popconfirm>,
+                      ]}
+                    >
+                      <Card.Meta
+                        title={rt.name}
+                        description={
+                          <Space direction="vertical" style={{ width: "100%" }} size={4}>
+                            <Text>
+                              价格: <Text strong>¥{rt.price}</Text> / 晚
+                            </Text>
+                            <Text type="secondary">
+                              床型: {["单床", "双床", "大床", "多床"][rt.bed_type] || "未知"} | 入住人数: {rt.capacity}人
+                            </Text>
+                            <Text type="secondary">
+                              早餐: {rt.breakfast_included === 1 ? "含早" : "不含早"} | 退款: {rt.refundable === 1 ? "可退" : "不可退"}
+                            </Text>
+                            <Text type="secondary">库存: {rt.stock}间 | 状态: {rt.status === 1 ? "上架" : "下架"}</Text>
+
+                            {/* 房型图片 */}
+                            <Divider style={{ margin: "8px 0" }} />
+                            <Text strong>房型图片</Text>
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              {rt.images && rt.images.length > 0 ? (
+                                rt.images.map((img) => (
+                                  <div
+                                    key={img.id}
+                                    style={{
+                                      position: "relative",
+                                      width: 80,
+                                      height: 60,
+                                      borderRadius: 6,
+                                      overflow: "hidden",
+                                    }}
+                                  >
+                                    <img
+                                      src={img.url}
+                                      alt=""
+                                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                    />
+                                    <Popconfirm
+                                      title="删除这张图片？"
+                                      okText="删除"
+                                      okButtonProps={{ danger: true }}
+                                      cancelText="取消"
+                                      onConfirm={() => handleDeleteRoomTypeImage(rt.id, img.id)}
+                                    >
+                                      <Button
+                                        size="small"
+                                        danger
+                                        icon={<DeleteOutlined />}
+                                        style={{
+                                          position: "absolute",
+                                          top: 2,
+                                          right: 2,
+                                          padding: "2px 6px",
+                                          minWidth: 0,
+                                        }}
+                                      />
+                                    </Popconfirm>
+                                  </div>
+                                ))
+                              ) : (
+                                <Text type="secondary">暂无图片</Text>
+                              )}
+                              <Upload
+                                accept="image/*"
+                                showUploadList={false}
+                                customRequest={({ file, onSuccess }) => {
+                                  handleRoomTypeImageUpload(rt.id, file as File).then(() => onSuccess?.("ok"));
+                                }}
+                                disabled={uploadingRoomTypeImage === rt.id}
+                              >
+                                <Button size="small" icon={<UploadOutlined />} loading={uploadingRoomTypeImage === rt.id}>
+                                  上传
+                                </Button>
+                              </Upload>
+                            </div>
+                          </Space>
+                        }
+                      />
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Empty description="暂无房型，请点击上方按钮添加" />
+              )}
+            </Spin>
+          </Card>
         </Spin>
 
         {/* 预览 Modal */}
@@ -478,6 +890,126 @@ export default function MerchantHotelEdit() {
               style={{ width: "100%" }}
             />
           </Space>
+        </Modal>
+
+        {/* 房型管理 Modal */}
+        <Modal
+          open={roomTypeModalOpen}
+          onCancel={() => setRoomTypeModalOpen(false)}
+          title={roomTypeModalMode === "add" ? "添加房型" : "编辑房型"}
+          footer={null}
+          destroyOnClose
+        >
+          <Form
+            form={roomTypeForm}
+            layout="vertical"
+            onFinish={onRoomTypeSubmit}
+            initialValues={{
+              bed_type: 0,
+              capacity: 2,
+              breakfast_included: 0,
+              refundable: 1,
+              price: 0,
+              stock: 0,
+              status: 1,
+            }}
+          >
+            <Form.Item
+              label="房型名称"
+              name="name"
+              rules={[{ required: true, message: "请输入房型名称" }]}
+            >
+              <Input placeholder="例如：豪华大床房" />
+            </Form.Item>
+
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label="床型" name="bed_type">
+                  <Select>
+                    <Select.Option value={0}>单床</Select.Option>
+                    <Select.Option value={1}>双床</Select.Option>
+                    <Select.Option value={2}>大床</Select.Option>
+                    <Select.Option value={3}>多床</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="入住人数" name="capacity">
+                  <InputNumber min={1} max={10} style={{ width: "100%" }} />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label="价格（元/晚）" name="price" rules={[{ required: true, message: "请输入价格" }]}>
+                  <InputNumber min={0} precision={2} style={{ width: "100%" }} />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="库存（间）" name="stock">
+                  <InputNumber min={0} style={{ width: "100%" }} />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label="早餐" name="breakfast_included" valuePropName="checked">
+                  <Switch checkedChildren="含早" unCheckedChildren="不含早" />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="退款政策" name="refundable" valuePropName="checked">
+                  <Switch checkedChildren="可退" unCheckedChildren="不可退" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Form.Item label="状态" name="status" valuePropName="checked">
+              <Switch checkedChildren="上架" unCheckedChildren="下架" />
+            </Form.Item>
+
+            {/* 添加房型时上传图片 */}
+            {roomTypeModalMode === "add" && (
+              <Form.Item label="房型图片（可选）">
+                <Upload
+                  accept="image/*"
+                  listType="picture-card"
+                  showUploadList={true}
+                  beforeUpload={(file) => {
+                    setRoomTypeNewImages((prev) => [...prev, file]);
+                    return false; // 阻止自动上传
+                  }}
+                  fileList={roomTypeNewImages.map((file, index) => ({
+                    uid: String(index),
+                    name: file.name,
+                    status: "done",
+                    url: URL.createObjectURL(file),
+                  }))}
+                  onRemove={(file) => {
+                    const uid = String(file.uid);
+                    setRoomTypeNewImages((prev) => prev.filter((_, i) => String(i) !== uid));
+                  }}
+                >
+                  <div>
+                    <UploadOutlined />
+                    <div style={{ marginTop: 8 }}>上传图片</div>
+                  </div>
+                </Upload>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  最多可上传 10 张图片
+                </Text>
+              </Form.Item>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <Button onClick={() => setRoomTypeModalOpen(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" loading={roomTypeSaving}>
+                {roomTypeModalMode === "add" ? "添加" : "保存"}
+              </Button>
+            </div>
+          </Form>
         </Modal>
       </div>
     </>

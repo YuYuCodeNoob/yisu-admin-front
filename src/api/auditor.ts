@@ -111,6 +111,18 @@ export type HotelDetailInfo = {
   status: 0 | 1;
   created_at: string;
   merchant_name?: string;
+  roomTypes?: {
+    id: string;
+    name: string;
+    bed_type: number;
+    capacity: number;
+    breakfast_included: number;
+    refundable: number;
+    price: number;
+    stock: number;
+    status: number;
+    images: { id: string; url: string; sort_order: number }[];
+  }[];
 };
 
 export type HotelDetailResp = {

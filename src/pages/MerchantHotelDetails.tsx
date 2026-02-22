@@ -1,10 +1,10 @@
 // src/pages/MerchantHotelDetail.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, Card, Divider, Space, Tag, Typography, message } from "antd";
+import { Button, Card, Divider, Space, Tag, Typography, Image, message } from "antd";
 import { ArrowLeftOutlined, EditOutlined } from "@ant-design/icons";
 import { fetchMerchantHotelDetail } from "../api/merchant";
-import type { MerchantHotelDetail } from "../api/merchant";
+import type { MerchantHotelDetail, RoomType } from "../api/merchant";
 import BannerCarousel from "../components/BannerCarousel";
 import ImageWall from "../components/ImageWall";
 
@@ -49,11 +49,6 @@ export default function MerchantHotelDetail() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelId]);
-
-  const roomTypeBlocks = useMemo(() => {
-    const mp = data?.images?.roomTypeImages ?? {};
-    return Object.entries(mp);
-  }, [data]);
 
   return (
     <>
@@ -196,31 +191,90 @@ export default function MerchantHotelDetail() {
           <Title level={5} style={{ marginTop: 0 }}>
             详情图
           </Title>
-          <ImageWall urls={data?.images?.detailsUrls} />
+          <ImageWall urls={data?.images?.detailUrls} />
 
           <Divider />
 
           <Title level={5} style={{ marginTop: 0 }}>
-            房型图
+            房型信息
           </Title>
 
-          {!roomTypeBlocks.length ? (
-            <Text type="secondary">暂无房型图片</Text>
+          {!data?.roomTypes || data.roomTypes.length === 0 ? (
+            <Text type="secondary">暂无房型信息</Text>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              {roomTypeBlocks.map(([roomTypeId, urls]) => (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 16 }}>
+              {data.roomTypes.map((rt) => (
                 <Card
-                  key={roomTypeId}
+                  key={rt.id}
                   size="small"
-                  style={{ borderRadius: 14, background: "#fafafa" }}
-                  bodyStyle={{ padding: 12 }}
+                  style={{ borderRadius: 14 }}
+                  bodyStyle={{ padding: 16 }}
                 >
-                  <Space style={{ width: "100%", justifyContent: "space-between" }}>
-                    <Text strong>房型 #{roomTypeId}</Text>
-                    <Text type="secondary">{urls.length} 张</Text>
-                  </Space>
-                  <div style={{ height: 10 }} />
-                  <ImageWall urls={urls} />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                    <Text strong style={{ fontSize: 16 }}>{rt.name}</Text>
+                    {data.status === 0 ? (
+                      <Tag color="default">下线</Tag>
+                    ) : (
+                      <Tag color={rt.status === 1 ? "green" : "default"}>{rt.status === 1 ? "上架" : "下架"}</Tag>
+                    )}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
+                    <div>
+                      <Text type="secondary">价格：</Text>
+                      <Text strong style={{ color: "#ff4d4f", fontSize: 18 }}>¥{rt.price}</Text>
+                      <Text type="secondary"> / 晚</Text>
+                    </div>
+                    <div>
+                      <Text type="secondary">库存：</Text>
+                      <Text strong>{rt.stock} 间</Text>
+                    </div>
+                    <div>
+                      <Text type="secondary">床型：</Text>
+                      <Text>{["单床", "双床", "大床", "多床"][rt.bed_type] || "未知"}</Text>
+                    </div>
+                    <div>
+                      <Text type="secondary">入住人数：</Text>
+                      <Text>{rt.capacity} 人</Text>
+                    </div>
+                    <div>
+                      <Text type="secondary">早餐：</Text>
+                      <Text>{rt.breakfast_included === 1 ? "含早" : "不含早"}</Text>
+                    </div>
+                    <div>
+                      <Text type="secondary">退款：</Text>
+                      <Text>{rt.refundable === 1 ? "可退" : "不可退"}</Text>
+                    </div>
+                  </div>
+
+                  <Divider style={{ margin: "12px 0" }} />
+
+                  <Text strong style={{ display: "block", marginBottom: 8 }}>房型图片</Text>
+                  {rt.images && rt.images.length > 0 ? (
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {rt.images.map((img) => (
+                        <div
+                          key={img.id}
+                          style={{
+                            width: 80,
+                            height: 60,
+                            borderRadius: 6,
+                            overflow: "hidden",
+                            border: "1px solid rgba(0,0,0,0.08)",
+                          }}
+                        >
+                          <Image
+                            src={img.url}
+                            alt=""
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            preview={{ mask: <span>预览</span> }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <Text type="secondary">暂无图片</Text>
+                  )}
                 </Card>
               ))}
             </div>
