@@ -44,3 +44,16 @@ export async function deleteHotelImage(params: {
 //   const resp = await http.patch(`/merchant/hotels/${params.hotelId}/images/${params.imageId}`, { sort_order: params.sortOrder });
 //   return resp.data;
 // }
+
+// 批量更新 Banner 排序
+export async function updateBannerSorts(params: {
+  hotelId: string;
+  orders: { imageId: string | number; sortOrder: number }[];
+}) {
+  const { hotelId, orders } = params;
+  const resp = await http.patch<{ ok: boolean; message?: string; error?: string }>(
+    `/merchant/hotels/${hotelId}/images/sort`,
+    { orders }
+  );
+  return resp.data;
+}

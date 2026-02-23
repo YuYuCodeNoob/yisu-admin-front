@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Badge,
   Button,
   Card,
   Col,
@@ -28,10 +27,26 @@ import {
   ArrowLeftOutlined,
   DeleteOutlined,
   EditOutlined,
-  EyeOutlined,
   SaveOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import dayjs from "dayjs";
 
 import {
@@ -48,7 +63,7 @@ import {
   type RoomType,
   type CreateRoomTypeReq,
 } from "../api/merchant";
-import { deleteHotelImage, fetchHotelImages, type HotelImageItem } from "../api/merchantImages";
+import { deleteHotelImage, fetchHotelImages, updateBannerSorts, type HotelImageItem } from "../api/merchantImages";
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -71,6 +86,9 @@ export default function MerchantHotelEdit() {
 
   // ✅ 改：banner 改为带 id 的列表
   const [banners, setBanners] = useState<HotelImageItem[]>([]);
+  const [bannerOrderChanged, setBannerOrderChanged] = useState(false);
+  const [savingSort, setSavingSort] = useState(false);
+  const [originalBanners, setOriginalBanners] = useState<HotelImageItem[]>([]);
   const [detailImages, setDetailImages] = useState<HotelImageItem[]>([]);
   const [auditStatus, setAuditStatus] = useState<0 | 1 | 2>(0);
 
@@ -91,9 +109,6 @@ export default function MerchantHotelEdit() {
   // 预览 & 编辑弹窗
   const [active, setActive] = useState<HotelImageItem | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-
-  const [editOpen, setEditOpen] = useState(false);
-  const [editSort, setEditSort] = useState<number>(0);
 
   const sortedBanners = useMemo(() => {
     return [...banners].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
@@ -174,6 +189,12 @@ export default function MerchantHotelEdit() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelId]);
 
+  // dnd-kit sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
   /* ── 保存基础信息 ── */
   async function onSubmit(values: any) {
     if (!hotelId) return;
@@ -226,12 +247,6 @@ export default function MerchantHotelEdit() {
     setPreviewOpen(true);
   }
 
-  function openEdit(item: HotelImageItem) {
-    setActive(item);
-    setEditSort(item.sort_order ?? 0);
-    setEditOpen(true);
-  }
-
   async function onDelete(item: HotelImageItem) {
     if (!hotelId) return;
     try {
@@ -257,14 +272,51 @@ export default function MerchantHotelEdit() {
     }
   }
 
-  async function confirmEditSort() {
-    // ⚠️ 你后端还没写更新 sort_order 的接口，这里先做前端更新（不持久化）
-    if (!active) return;
-    setBanners((prev) =>
-      prev.map((x) => (String(x.id) === String(active.id) ? { ...x, sort_order: editSort } : x))
-    );
-    msg.success("已更新排序（前端显示）— 后端补 PATCH 接口后可持久化");
-    setEditOpen(false);
+  function handleDragStart() {
+    // 保存原始顺序，用于取消时恢复
+    setOriginalBanners([...banners]);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    setBanners((items) => {
+      const oldIndex = items.findIndex((item) => String(item.id) === String(active.id));
+      const newIndex = items.findIndex((item) => String(item.id) === String(over.id));
+      const newItems = arrayMove(items, oldIndex, newIndex);
+      // 更新 sort_order
+      const updated = newItems.map((item, idx) => ({ ...item, sort_order: idx }));
+      setBannerOrderChanged(true);
+      return updated;
+    });
+  }
+
+  function cancelBannerSort() {
+    setBanners(originalBanners);
+    setBannerOrderChanged(false);
+  }
+
+  async function saveBannerSorts() {
+    if (!hotelId) return;
+    setSavingSort(true);
+    try {
+      const orders = banners.map((item, idx) => ({
+        imageId: item.id,
+        sortOrder: idx,
+      }));
+      const resp = await updateBannerSorts({ hotelId, orders });
+      if (!resp?.ok) {
+        msg.error(resp?.error ?? "保存排序失败");
+        return;
+      }
+      msg.success("排序已保存");
+      setBannerOrderChanged(false);
+    } catch (e: any) {
+      msg.error(e?.response?.data?.error ?? e?.message ?? "保存排序失败");
+    } finally {
+      setSavingSort(false);
+    }
   }
 
   // ===== 房型管理函数 =====
@@ -546,30 +598,47 @@ export default function MerchantHotelEdit() {
             style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}
           >
             <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-              点击图片可预览；右上角可编辑/删除
+              拖拽图片调整顺序
             </Text>
 
             {/* Banner 网格 */}
-            {sortedBanners.length > 0 ? (
+            {banners.length > 0 ? (
               <>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-                    gap: 12,
-                    marginBottom: 20,
-                  }}
-                >
-                  {sortedBanners.map((item) => (
-                    <BannerTile
-                      key={String(item.id)}
-                      item={item}
-                      onPreview={() => openPreview(item)}
-                      onEdit={() => openEdit(item)}
-                      onDelete={() => onDelete(item)}
-                    />
-                  ))}
-                </div>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+                  <SortableContext
+                    items={banners.map((b) => String(b.id))}
+                    strategy={horizontalListSortingStrategy}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                        gap: 12,
+                        marginBottom: 16,
+                      }}
+                    >
+                      {banners.map((item) => (
+                        <SortableBanner
+                          key={String(item.id)}
+                          item={item}
+                          onPreview={() => openPreview(item)}
+                          onDelete={() => onDelete(item)}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+
+                {/* 保存排序按钮 - 放在右下角 */}
+                {bannerOrderChanged && (
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12, gap: 8, marginBottom: 16 }}>
+                    <Button onClick={cancelBannerSort}>取消</Button>
+                    <Button type="primary" onClick={saveBannerSorts} loading={savingSort} icon={<SaveOutlined />}>
+                      保存排序
+                    </Button>
+                  </div>
+                )}
+
                 <Divider style={{ margin: "0 0 16px" }} />
               </>
             ) : (
@@ -593,9 +662,9 @@ export default function MerchantHotelEdit() {
                   {uploading ? "上传中..." : "选择图片上传"}
                 </Button>
               </Upload>
-              <Text type="secondary" style={{ fontSize: 12 }}>
+              {/* <Text type="secondary" style={{ fontSize: 12 }}>
                 上传成功后会从 /hotels/:hotelId/images 刷新列表（带 id，可删除）。
-              </Text>
+              </Text> */}
             </Space>
           </Card>
 
@@ -685,7 +754,7 @@ export default function MerchantHotelEdit() {
             title={
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: 16, fontWeight: 600 }}>房型管理</span>
-                <Button type="primary" onClick={openAddRoomType}>
+                <Button type="primary" onClick={openAddRoomType} >
                   添加房型
                 </Button>
               </div>
@@ -836,10 +905,6 @@ export default function MerchantHotelEdit() {
                 <Space direction="vertical" style={{ width: "100%" }} size={10}>
                   <Text strong>操作</Text>
 
-                  <Button icon={<EditOutlined />} onClick={() => openEdit(active)}>
-                    编辑排序
-                  </Button>
-
                   <Popconfirm
                     title="真的要删除这张 Banner 吗？"
                     description="删除后不可恢复。"
@@ -854,37 +919,10 @@ export default function MerchantHotelEdit() {
                   </Popconfirm>
 
                   <div style={{ height: 8 }} />
-
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    id：{String(active.id)}
-                  </Text>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    sort_order：{String(active.sort_order ?? 0)}
-                  </Text>
                 </Space>
               </Card>
             </div>
           )}
-        </Modal>
-
-        {/* 编辑 sort_order Modal（暂不持久化） */}
-        <Modal
-          open={editOpen}
-          onCancel={() => setEditOpen(false)}
-          onOk={confirmEditSort}
-          okText="保存"
-          cancelText="取消"
-          title="编辑 Banner 排序"
-        >
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <Text type="secondary">sort_order 越小越靠前</Text>
-            <InputNumber
-              min={0}
-              value={editSort}
-              onChange={(v) => setEditSort(Number(v ?? 0))}
-              style={{ width: "100%" }}
-            />
-          </Space>
         </Modal>
 
         {/* 房型管理 Modal */}
@@ -1016,13 +1054,36 @@ export default function MerchantHotelEdit() {
   );
 }
 
+function SortableBanner(props: {
+  item: HotelImageItem;
+  onPreview: () => void;
+  onDelete: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: String(props.item.id),
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 1000 : 1,
+    cursor: "grab",
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      <BannerTile {...props} />
+    </div>
+  );
+}
+
 function BannerTile(props: {
   item: HotelImageItem;
   onPreview: () => void;
-  onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { item, onPreview, onEdit, onDelete } = props;
+  const { item, onPreview, onDelete } = props;
 
   return (
     <div
@@ -1031,8 +1092,8 @@ function BannerTile(props: {
         borderRadius: 12,
         overflow: "hidden",
         border: "1px solid rgba(0,0,0,0.08)",
-        cursor: "pointer",
         background: "#fafafa",
+        cursor: "pointer",
       }}
       onClick={onPreview}
     >
@@ -1043,47 +1104,26 @@ function BannerTile(props: {
         loading="lazy"
       />
 
-      {/* 左上角 sort_order */}
-      <div style={{ position: "absolute", top: 10, left: 10 }}>
-        <Badge count={`#${item.sort_order ?? 0}`} style={{ backgroundColor: "rgba(0,0,0,0.65)" }} />
-      </div>
-
-      {/* 右上角操作按钮：hover 才显示 */}
-      <div
-        className="banner-actions"
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          display: "flex",
-          gap: 6,
-          opacity: 0,
-          transform: "translateY(-4px)",
-          transition: "all 140ms ease",
-        }}
-        onClick={(e) => e.stopPropagation()}
+      {/* 右上角删除按钮 */}
+      <Popconfirm
+        title="删除这张 Banner？"
+        okText="删除"
+        okButtonProps={{ danger: true }}
+        cancelText="取消"
+        onConfirm={onDelete}
       >
-        <Button size="small" icon={<EyeOutlined />} onClick={onPreview} />
-        <Button size="small" icon={<EditOutlined />} onClick={onEdit} />
-        <Popconfirm
-          title="删除这张 Banner？"
-          okText="删除"
-          okButtonProps={{ danger: true }}
-          cancelText="取消"
-          onConfirm={onDelete}
-        >
-          <Button size="small" danger icon={<DeleteOutlined />} />
-        </Popconfirm>
-      </div>
-
-      <style>
-        {`
-          div:hover > .banner-actions {
-            opacity: 1 !important;
-            transform: translateY(0) !important;
-          }
-        `}
-      </style>
+        <Button
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          style={{
+            position: "absolute",
+            top: 8,
+            right: 8,
+            opacity: 0.6,
+          }}
+        />
+      </Popconfirm>
     </div>
   );
 }
