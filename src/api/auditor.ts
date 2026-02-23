@@ -121,6 +121,7 @@ export type HotelDetailInfo = {
     price: number;
     stock: number;
     status: number;
+    room_space: number | null;
     images: { id: string; url: string; sort_order: number }[];
   }[];
 };

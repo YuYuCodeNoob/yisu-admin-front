@@ -167,6 +167,7 @@ export type RoomType = {
   price: number;
   stock: number;
   status: number;
+  room_space: number | null;
   images: {
     id: string;
     url: string;
@@ -194,6 +195,7 @@ export type CreateRoomTypeReq = {
   price: number;
   stock?: number;
   status?: number;
+  room_space?: number;
 };
 
 export type CreateRoomTypeResp = {

@@ -224,6 +224,7 @@ export default function MerchantHotelDetail() {
                       <Text type="secondary">价格：</Text>
                       <Text strong style={{ color: "#ff4d4f", fontSize: 18 }}>¥{rt.price}</Text>
                       <Text type="secondary"> / 晚</Text>
+                      {rt.room_space && <Text type="secondary"> | {rt.room_space}㎡</Text>}
                     </div>
                     <div>
                       <Text type="secondary">库存：</Text>

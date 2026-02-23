@@ -764,7 +764,7 @@ export default function AuditorHome() {
                         )}
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, fontSize: 13 }}>
-                        <div><Text type="secondary">价格：</Text><Text strong style={{ color: "#ff4d4f" }}>¥{rt.price}</Text></div>
+                        <div><Text type="secondary">价格：</Text><Text strong style={{ color: "#ff4d4f" }}>¥{rt.price}</Text>{rt.room_space && <Text type="secondary"> | {rt.room_space}㎡</Text>}</div>
                         <div><Text type="secondary">库存：</Text><Text>{rt.stock} 间</Text></div>
                         <div><Text type="secondary">床型：</Text><Text>{["单床", "双床", "大床", "多床"][rt.bed_type] || "未知"}</Text></div>
                         <div><Text type="secondary">入住人数：</Text><Text>{rt.capacity} 人</Text></div>

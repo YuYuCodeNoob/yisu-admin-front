@@ -53,4 +53,6 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
   },
-]);
+], {
+  basename: "/yisu-hotel-admin",  // 改为你的 base 路径，如 /app1
+});

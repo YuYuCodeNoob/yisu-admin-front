@@ -287,6 +287,7 @@ export default function MerchantHotelEdit() {
       price: 0,
       stock: 0,
       status: 1,
+      room_space: undefined,
     });
     setRoomTypeModalOpen(true);
   }
@@ -303,6 +304,7 @@ export default function MerchantHotelEdit() {
       price: rt.price,
       stock: rt.stock,
       status: rt.status,
+      room_space: rt.room_space ?? undefined,
     });
     setRoomTypeModalOpen(true);
   }
@@ -735,6 +737,7 @@ export default function MerchantHotelEdit() {
                           <Space direction="vertical" style={{ width: "100%" }} size={4}>
                             <Text>
                               价格: <Text strong>¥{rt.price}</Text> / 晚
+                              {rt.room_space && <Text type="secondary"> | 面积: {rt.room_space}㎡</Text>}
                             </Text>
                             <Text type="secondary">
                               床型: {["单床", "双床", "大床", "多床"][rt.bed_type] || "未知"} | 入住人数: {rt.capacity}人
@@ -941,12 +944,17 @@ export default function MerchantHotelEdit() {
             </Row>
 
             <Row gutter={16}>
-              <Col span={12}>
+              <Col span={8}>
                 <Form.Item label="价格（元/晚）" name="price" rules={[{ required: true, message: "请输入价格" }]}>
                   <InputNumber min={0} precision={2} style={{ width: "100%" }} />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col span={8}>
+                <Form.Item label="面积（㎡）" name="room_space">
+                  <InputNumber min={0} precision={2} style={{ width: "100%" }} placeholder="可选" />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
                 <Form.Item label="库存（间）" name="stock">
                   <InputNumber min={0} style={{ width: "100%" }} />
                 </Form.Item>
