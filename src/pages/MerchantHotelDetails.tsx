@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button, Card, Divider, Space, Tag, Typography, Image, message } from "antd";
 import { ArrowLeftOutlined, EditOutlined } from "@ant-design/icons";
 import { fetchMerchantHotelDetail } from "../api/merchant";
-import type { MerchantHotelDetail, RoomType } from "../api/merchant";
+import type { MerchantHotelDetail } from "../api/merchant";
 import BannerCarousel from "../components/BannerCarousel";
 import ImageWall from "../components/ImageWall";
 

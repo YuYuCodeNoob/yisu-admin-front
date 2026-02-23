@@ -12,7 +12,7 @@ import {
   Typography,
   message,
 } from "antd";
-import { ArrowLeftOutlined, SaveOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined } from "@ant-design/icons";
 
 import { createMerchantHotel, type CreateHotelReq } from "../api/merchant";
 
@@ -87,20 +87,6 @@ export default function MerchantHotelCreate() {
             </div>
           </div>
 
-          <Button
-            type="primary"
-            icon={<SaveOutlined />}
-            loading={loading}
-            onClick={() => form.submit()}
-            size="large"
-            style={{
-              borderRadius: 10,
-              background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
-              boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)",
-            }}
-          >
-            保存并提交审核
-          </Button>
         </div>
 
         <div style={{ height: 24 }} />

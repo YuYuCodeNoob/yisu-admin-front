@@ -84,14 +84,9 @@ export default function MerchantHotelEdit() {
   const [roomTypeSaving, setRoomTypeSaving] = useState(false);
   const [roomTypeNewImages, setRoomTypeNewImages] = useState<File[]>([]); // 添加房型时上传的图片
 
-  // 房型图片预览
-  const [roomTypeImagePreview, setRoomTypeImagePreview] = useState<{ roomTypeId: string; image: HotelImageItem } | null>(null);
-  const [roomTypeImageModalOpen, setRoomTypeImageModalOpen] = useState(false);
+  // 房型图片预览（用于删除后关闭弹窗）
+  const [_, setRoomTypeImageModalOpen] = useState(false);
   const [uploadingRoomTypeImage, setUploadingRoomTypeImage] = useState<string | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _setPreview = setRoomTypeImagePreview;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _setModalOpen = setRoomTypeImageModalOpen;
 
   // 预览 & 编辑弹窗
   const [active, setActive] = useState<HotelImageItem | null>(null);
@@ -448,9 +443,6 @@ export default function MerchantHotelEdit() {
             </div>
           </div>
 
-          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={() => form.submit()} size="large" style={{ borderRadius: 10, background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)", boxShadow: "0 4px 16px rgba(22, 119, 255, 0.35)" }}>
-            保存修改
-          </Button>
         </div>
 
         <div style={{ height: 24 }} />
@@ -554,7 +546,7 @@ export default function MerchantHotelEdit() {
             style={{ borderRadius: 20, boxShadow: "0 10px 30px rgba(0,0,0,0.06)" }}
           >
             <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-              点击图片可预览；右上角可编辑/删除。上传后会自动追加到末尾（sortOrder = 最大 sort + 1）。
+              点击图片可预览；右上角可编辑/删除
             </Text>
 
             {/* Banner 网格 */}
@@ -885,7 +877,7 @@ export default function MerchantHotelEdit() {
           title="编辑 Banner 排序"
         >
           <Space direction="vertical" style={{ width: "100%" }}>
-            <Text type="secondary">sort_order 越小越靠前（目前仅前端显示，后端补接口后可持久化）。</Text>
+            <Text type="secondary">sort_order 越小越靠前</Text>
             <InputNumber
               min={0}
               value={editSort}

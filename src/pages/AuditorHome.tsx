@@ -1,11 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Select, Avatar, Upload, Image } from "antd";
+import { Button, Card, Col, Input, Row, Space, Table, Tag, Typography, message, Modal, Form, Image } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ReloadOutlined, LogoutOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UserOutlined, CameraOutlined, EyeOutlined } from "@ant-design/icons";
-import type { UploadFile } from "antd/es/upload";
-import ImgCrop from "antd-img-crop";
-import { clearAuth, getDisplayName, getAvatarUrl, setAvatarUrl } from "../auth/token";
+import { CheckOutlined, CloseOutlined, SearchOutlined, EyeOutlined } from "@ant-design/icons";
+import { clearAuth, getDisplayName, getAvatarUrl } from "../auth/token";
 import {
   fetchAuditorHotels,
   auditHotel,
@@ -15,9 +13,19 @@ import {
   type AuditorHotel,
   type HotelDetailInfo,
 } from "../api/auditor";
-import { updateProfile, uploadAvatar } from "../api/auth";
+import PageHeader from "../components/PageHeader";
+import ProfileModal from "../components/ProfileModal";
+import StatsCard from "../components/StatsCard";
+import "../styles/common.css";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
+
+// 审核员主题色
+const AUDITOR_THEME = {
+  color: "#52c41a",
+  gradient: "linear-gradient(135deg, #52c41a 0%, #73d13d 100%)",
+  shadow: "0 8px 24px rgba(82, 196, 26, 0.3)",
+};
 
 // Audit status: 0=pending, 1=approved, 2=rejected
 function auditTag(status: number) {
@@ -70,67 +78,12 @@ export default function AuditorHome() {
   // Online toggle
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // 用户信息编辑相关
+  // 用户信息编辑弹窗状态
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [editName, setEditName] = useState(userName);
-  const [avatarFileList, setAvatarFileList] = useState<UploadFile[]>([]);
-  const [currentAvatarUrl, setCurrentAvatarUrl] = useState(userAvatarUrl);
 
-  // 打开编辑弹窗时初始化数据
-  function openProfileModal() {
-    setEditName(userName);
-    setCurrentAvatarUrl(userAvatarUrl);
-    setAvatarFileList([]);
-    setProfileModalOpen(true);
-  }
-
-  // 保存用户信息
-  async function handleSaveProfile() {
-    if (!editName.trim()) {
-      msg.error("请输入昵称");
-      return;
-    }
-
-    setProfileLoading(true);
-    try {
-      // 先更新昵称
-      const profileResp = await updateProfile(editName.trim());
-      if (!profileResp.ok) {
-        msg.error(profileResp.message || "更新失败");
-        return;
-      }
-
-      let newAvatarUrl = currentAvatarUrl;
-
-      // 如果有新头像则上传
-      if (avatarFileList.length > 0 && avatarFileList[0]?.originFileObj) {
-        const avatarResp = await uploadAvatar(avatarFileList[0].originFileObj);
-        if (avatarResp.ok) {
-          newAvatarUrl = avatarResp.data.avatar_url;
-          setAvatarUrl(avatarResp.data.avatar_url);
-        }
-      }
-
-      // 更新本地状态
-      setUserName(editName.trim());
-      setUserAvatarUrl(newAvatarUrl);
-
-      // 同时更新 localStorage 中的 display_name
-      localStorage.setItem("displayName", editName.trim());
-
-      msg.success("保存成功");
-      setProfileModalOpen(false);
-    } catch (e: any) {
-      msg.error(e?.response?.data?.error ?? e?.message ?? "保存失败");
-    } finally {
-      setProfileLoading(false);
-    }
-  }
-
-  // 上传前预览
-  function handleAvatarChange(info: { fileList: UploadFile[] }) {
-    setAvatarFileList(info.fileList.slice(-1));
+  function handleProfileSaveSuccess(newName: string, newAvatar: string) {
+    setUserName(newName);
+    setUserAvatarUrl(newAvatar);
   }
 
   async function loadData(p = page, ps = pageSize) {
@@ -390,182 +343,70 @@ export default function AuditorHome() {
   return (
     <>
       {ctx}
-      <div style={{ padding: 24, maxWidth: 1600, margin: "0 auto" }}>
+      <div className="page-container page-container-wide">
         {/* Header */}
-        <div style={{
-          background: "linear-gradient(135deg, #52c41a 0%, #73d13d 100%)",
-          borderRadius: 16,
-          padding: 24,
-          marginBottom: 24,
-          color: "#fff",
-          boxShadow: "0 8px 24px rgba(82, 196, 26, 0.3)"
-        }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-            <div>
-              <Title level={3} style={{ margin: 0, color: "#fff" }}>
-                审核员后台
-              </Title>
-              <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 14 }}>
-                欢迎，{userName ?? "审核员"}。审核酒店申请，管理上下线。
-              </Text>
-            </div>
-            <Space>
-              <div
-                onClick={openProfileModal}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "4px 12px",
-                  background: "rgba(255,255,255,0.2)",
-                  borderRadius: 20,
-                  cursor: "pointer",
-                  border: "1px solid rgba(255,255,255,0.3)",
-                }}
-              >
-                <Avatar
-                  size={28}
-                  src={currentAvatarUrl}
-                  icon={!currentAvatarUrl && <UserOutlined />}
-                  style={{ background: "#fff", color: "#52c41a" }}
-                />
-                <Text style={{ color: "#fff", fontSize: 13 }}>{userName}</Text>
-              </div>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => loadData(page, pageSize)}
-                style={{ background: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff" }}
-              >
-                刷新
-              </Button>
-              <Button
-                icon={<LogoutOutlined />}
-                onClick={logout}
-                danger
-              >
-                退出
-              </Button>
-            </Space>
-          </div>
-        </div>
+        <PageHeader
+          title="审核员后台"
+          subtitle={`欢迎，${userName ?? "审核员"}。审核酒店申请，管理上下线。`}
+          userName={userName}
+          userAvatarUrl={userAvatarUrl}
+          themeColor={AUDITOR_THEME.color}
+          themeGradient={AUDITOR_THEME.gradient}
+          themeShadow={AUDITOR_THEME.shadow}
+          onRefresh={() => loadData(page, pageSize)}
+          onLogout={logout}
+          onUserClick={() => setProfileModalOpen(true)}
+        />
 
         {/* Stats Cards */}
         <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
           <Col xs={24} sm={12} lg={6}>
-            <Card
-              style={{
-                borderRadius: 12,
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                cursor: "pointer",
-              }}
+            <StatsCard
+              count={stats.pending}
+              label="待审核"
+              gradient="linear-gradient(135deg, #faad14 0%, #ffc53d 100%)"
+              icon="⏳"
               onClick={() => {
                 setAuditFilter(0);
                 loadData(1, pageSize);
               }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{
-                  width: 48, height: 48, borderRadius: 12,
-                  background: "linear-gradient(135deg, #faad14 0%, #ffc53d 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  userSelect: "none",
-                }}>
-                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>⏳</Text>
-                </div>
-                <div>
-                  <Text type="secondary" style={{ userSelect: "none" }}>待审核</Text>
-                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.pending}</Title>
-                </div>
-              </div>
-            </Card>
+            />
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card
-              style={{
-                borderRadius: 12,
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                cursor: "pointer",
-              }}
+            <StatsCard
+              count={stats.approved}
+              label="已通过"
+              gradient="linear-gradient(135deg, #52c41a 0%, #73d13d 100%)"
+              icon="✓"
               onClick={() => {
                 setAuditFilter(1);
                 loadData(1, pageSize);
               }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{
-                  width: 48, height: 48, borderRadius: 12,
-                  background: "linear-gradient(135deg, #52c41a 0%, #73d13d 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  userSelect: "none",
-                }}>
-                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>✓</Text>
-                </div>
-                <div>
-                  <Text type="secondary" style={{ userSelect: "none" }}>已通过</Text>
-                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.approved}</Title>
-                </div>
-              </div>
-            </Card>
+            />
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card
-              style={{
-                borderRadius: 12,
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                cursor: "pointer",
-              }}
+            <StatsCard
+              count={stats.rejected}
+              label="已拒绝"
+              gradient="linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)"
+              icon="✕"
               onClick={() => {
                 setAuditFilter(2);
                 loadData(1, pageSize);
               }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{
-                  width: 48, height: 48, borderRadius: 12,
-                  background: "linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  userSelect: "none",
-                }}>
-                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>✕</Text>
-                </div>
-                <div>
-                  <Text type="secondary" style={{ userSelect: "none" }}>已拒绝</Text>
-                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.rejected}</Title>
-                </div>
-              </div>
-            </Card>
+            />
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card
-              style={{
-                borderRadius: 12,
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                cursor: "pointer",
-              }}
+            <StatsCard
+              count={stats.total}
+              label="总酒店数"
+              gradient="linear-gradient(135deg, #1677ff 0%, #4096ff 100%)"
+              icon="🏨"
               onClick={() => {
                 setAuditFilter("all");
                 loadData(1, pageSize);
               }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{
-                  width: 48, height: 48, borderRadius: 12,
-                  background: "linear-gradient(135deg, #1677ff 0%, #4096ff 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  userSelect: "none",
-                }}>
-                  <Text style={{ fontSize: 20, color: "#fff", userSelect: "none" }}>🏨</Text>
-                </div>
-                <div>
-                  <Text type="secondary" style={{ userSelect: "none" }}>总酒店数</Text>
-                  <Title level={3} style={{ margin: 0, userSelect: "none" }}>{stats.total}</Title>
-                </div>
-              </div>
-            </Card>
+            />
           </Col>
         </Row>
 
@@ -798,91 +639,12 @@ export default function AuditorHome() {
       </Modal>
 
       {/* 用户信息编辑弹窗 */}
-      <Modal
-        title="编辑个人信息"
+      <ProfileModal
         open={profileModalOpen}
-        onCancel={() => setProfileModalOpen(false)}
-        footer={null}
-        centered
-        width={400}
-      >
-        <div style={{ textAlign: "center", padding: "16px 0" }}>
-          <div style={{ position: "relative", display: "inline-block" }}>
-            <Avatar
-              size={80}
-              src={avatarFileList[0]?.url || currentAvatarUrl}
-              icon={!currentAvatarUrl && !avatarFileList[0]?.url && <UserOutlined />}
-              style={{ background: "#f0f0f0", color: "#999" }}
-            />
-            <ImgCrop
-              modalTitle="裁剪头像"
-              aspect={1}
-              circularCrop
-              modalOk="确定"
-              modalCancel="取消"
-            >
-              <Upload
-                accept="image/*"
-                showUploadList={false}
-                beforeUpload={(file) => {
-                  // 创建预览 URL
-                  const url = URL.createObjectURL(file);
-                  setAvatarFileList([{
-                    uid: '-1',
-                    name: file.name,
-                    url,
-                    originFileObj: file,
-                  } as UploadFile]);
-                  return false;
-                }}
-                fileList={avatarFileList}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: 0,
-                    right: 0,
-                    width: 28,
-                    height: 28,
-                    borderRadius: "50%",
-                    background: "#52c41a",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    border: "2px solid #fff",
-                  }}
-                >
-                  <CameraOutlined style={{ color: "#fff", fontSize: 12 }} />
-                </div>
-              </Upload>
-            </ImgCrop>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            <Text type="secondary" style={{ fontSize: 12 }}>点击头像更换</Text>
-          </div>
-        </div>
-
-        <Form layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item label="昵称" required>
-            <Input
-              placeholder="请输入昵称"
-              value={editName}
-              onChange={e => setEditName(e.target.value)}
-              maxLength={64}
-            />
-          </Form.Item>
-        </Form>
-
-        <div style={{ textAlign: "right", marginTop: 16 }}>
-          <Space>
-            <Button onClick={() => setProfileModalOpen(false)}>取消</Button>
-            <Button type="primary" onClick={handleSaveProfile} loading={profileLoading}>
-              保存
-            </Button>
-          </Space>
-        </div>
-      </Modal>
+        onClose={() => setProfileModalOpen(false)}
+        themeColor={AUDITOR_THEME.color}
+        onSaveSuccess={handleProfileSaveSuccess}
+      />
     </>
   );
 }

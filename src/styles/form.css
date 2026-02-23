@@ -1,0 +1,74 @@
+/* 表单样式 - 圆角输入框、主按钮渐变等 */
+
+/* 圆角输入框 */
+.form-input-round {
+  border-radius: 10px;
+}
+
+.form-input-height {
+  height: 40px;
+  border-radius: 10px;
+}
+
+/* 主按钮渐变 */
+.btn-primary-gradient {
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%);
+  box-shadow: 0 4px 16px rgba(22, 119, 255, 0.35);
+}
+
+.btn-primary-gradient:hover {
+  background: linear-gradient(135deg, #4096ff 0%, #1677ff 100%);
+}
+
+/* 通用卡片内边距 */
+.card-body-padding {
+  padding: 20px;
+}
+
+.card-body-padding-large {
+  padding: 36px;
+}
+
+/* 表单行间距 */
+.form-row {
+  margin-bottom: 16px;
+}
+
+/* 页面头部按钮 */
+.page-header-btn {
+  border-radius: 10px;
+}
+
+/* 标签样式 */
+.tag-round {
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+
+.tag-price {
+  background: linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%);
+  color: #fff;
+  border: none;
+  font-weight: 500;
+}
+
+.tag-star {
+  background: linear-gradient(135deg, #faad14 0%, #ffc53d 100%);
+  color: #fff;
+  border: none;
+  font-weight: 500;
+}
+
+/* 信息卡片 */
+.info-card {
+  background: #fafafa;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.info-card-bordered {
+  background: #fafafa;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 16px;
+}

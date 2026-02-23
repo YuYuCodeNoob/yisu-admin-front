@@ -1,0 +1,75 @@
+/* 登录/注册页面样式 */
+
+.auth-container {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e6f4ff 0%, #f0f5ff 50%, #fff7e6 100%);
+  padding: 24px;
+}
+
+.auth-card {
+  width: 420px;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(22, 119, 255, 0.15), 0 8px 24px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(22, 119, 255, 0.1);
+}
+
+.auth-card-register {
+  width: 460px;
+}
+
+.auth-card-body {
+  padding: 36px;
+}
+
+.auth-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  box-shadow: 0 8px 24px rgba(22, 119, 255, 0.35);
+  cursor: default;
+}
+
+.auth-logo-icon {
+  font-size: 28px;
+  color: #fff;
+  font-weight: bold;
+}
+
+.auth-title {
+  margin: 0;
+  color: #1a1a1a;
+  cursor: default;
+}
+
+.auth-subtitle {
+  font-size: 14px;
+  cursor: default;
+}
+
+.auth-divider {
+  height: 18px;
+}
+
+/* 渐变按钮 */
+.auth-btn-primary {
+  height: 48px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%) !important;
+  border: none !important;
+  box-shadow: 0 4px 16px rgba(22, 119, 255, 0.35);
+}
+
+.auth-footer {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+}

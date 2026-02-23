@@ -1,0 +1,28 @@
+/* 通用样式 - page-container & page-card */
+
+.page-container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-card {
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  border: none;
+}
+
+.page-card-large {
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  border: none;
+}
+
+/* 响应式最大宽度 */
+.page-container-wide {
+  max-width: 1600px;
+}
+
+.page-container-narrow {
+  max-width: 1200px;
+}
