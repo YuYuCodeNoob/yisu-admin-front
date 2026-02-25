@@ -313,7 +313,7 @@ export default function MerchantHotelEdit() {
       msg.success("排序已保存");
       setBannerOrderChanged(false);
     } catch (e: any) {
-      msg.error(e?.response?.data?.error ?? e?.message ?? "保存排序失败");
+      msg.error("后端暂未实现banner重排功能");
     } finally {
       setSavingSort(false);
     }
