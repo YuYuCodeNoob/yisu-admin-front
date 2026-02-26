@@ -2,7 +2,7 @@ import axios from "axios";
 import { getToken, clearAuth } from "../auth/token";
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8182",
+  baseURL: "/api",
   timeout: 15000,
 });
 
